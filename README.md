@@ -2,7 +2,7 @@
 
 Shared native and performance foundations for the Brightdesk product family.
 
-<badge>Bootstrap repository — implementation not yet present</badge>
+> **Status:** Bootstrap repository — implementation not yet present.
 
 ## Purpose
 
