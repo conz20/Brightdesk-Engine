@@ -1,0 +1,9 @@
+# Rust and native build outputs
+/target/
+**/target/
+
+# Compiled Node-API modules
+*.node
+
+# Local build and editor files
+.DS_Store
