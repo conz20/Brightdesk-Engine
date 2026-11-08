@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
@@ -26,10 +27,13 @@ const EXPECTED_SOURCES = [
   'suggestmgr.cxx'
 ];
 
-test('Brightdesk pins the approved Hunspell source version and immutable revision', () => {
+test('Brightdesk pins the selected Hunspell source version and immutable revision', () => {
   assert.match(engineSource, new RegExp('HUNSPELL_VERSION: &str = "' + HUNSPELL_VERSION.replaceAll('.', '\\.') + '"'));
   assert.match(notices, new RegExp('Hunspell ' + HUNSPELL_VERSION.replaceAll('.', '\\.') + '\\n'));
   assert.ok(notices.includes(HUNSPELL_COMMIT), 'third-party notice must record the exact upstream commit');
+  const submodule = spawnSync('git', ['-C', path.join(root, 'vendor/hunspell'), 'rev-parse', 'HEAD'], { encoding: 'utf8' });
+  assert.equal(submodule.status, 0, 'initialise the Hunspell submodule before running this test');
+  assert.equal(submodule.stdout.trim(), HUNSPELL_COMMIT);
 });
 
 test('Brightdesk compiles the complete Hunspell 1.7.6 C++14 library source set', () => {
