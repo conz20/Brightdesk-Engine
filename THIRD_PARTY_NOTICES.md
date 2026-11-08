@@ -17,7 +17,8 @@ No Hunspell source files have been copied into Brightdesk's own implementation o
 ## ICU4X 2.4.0
 
 - Project: ICU4X
-- Crate: `icu_segmenter`
+- Crates: `icu_segmenter` and `icu_locale_core`
+- Versions: `2.4.0` for both.
 - Upstream: https://github.com/unicode-org/icu4x
 - Version: `2.4.0`
 - Licence: Unicode-3.0 (see the crate's packaged licence and upstream repository notices).
