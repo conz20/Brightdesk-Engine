@@ -17,29 +17,6 @@ pub const MAX_DICTIONARY_BYTES: u64 = 60 * 1024 * 1024;
 pub const MAX_WORD_BYTES: usize = 512;
 pub const MAX_TEXT_BYTES: usize = 200_000;
 pub const MAX_SUGGESTIONS: usize = 10;
-const MAX_NATIVE_SUGGESTIONS: usize = 256;
-
-#[repr(C)]
-struct Hunhandle {
-    _private: [u8; 0],
-}
-
-unsafe extern "C" {
-    fn Hunspell_create(aff_path: *const c_char, dic_path: *const c_char) -> *mut Hunhandle;
-    fn Hunspell_destroy(handle: *mut Hunhandle);
-    fn Hunspell_spell(handle: *mut Hunhandle, word: *const c_char) -> c_int;
-    fn Hunspell_suggest(
-        handle: *mut Hunhandle,
-        suggestions: *mut *mut *mut c_char,
-        word: *const c_char,
-    ) -> c_int;
-    fn Hunspell_free_list(
-        handle: *mut Hunhandle,
-        suggestions: *mut *mut *mut c_char,
-        count: c_int,
-    );
-    fn Hunspell_get_dic_encoding(handle: *mut Hunhandle) -> *const c_char;
-}
 
 #[derive(Debug)]
 pub enum EngineError {
