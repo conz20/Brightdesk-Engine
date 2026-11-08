@@ -7,7 +7,7 @@ Shared native and language-processing foundations for the private Brightdesk eco
 - `brightdesk-engine-core`: Rust resource-path safety primitives with regression tests.
 - `brightdesk-language-engine`: local Hunspell 1.7.6 spelling checks and suggestions, plus ICU4X 2.4.0 locale-aware Unicode word segmentation.
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
-- `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `c5f98152a274e25b5107101104bef632b83a0cc9`.
+- `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
 The language engine is being added on the existing draft pull request. Its test fixtures are synthetic and are not customer language packs.
 
