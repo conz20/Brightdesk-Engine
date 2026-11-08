@@ -56,7 +56,7 @@ The engine intentionally does not download dictionaries. Online and hybrid deliv
 
 Requirements:
 
-- Rust toolchain 1.88 or later.
+- Rust toolchain 1.99.1, pinned in `rust-toolchain.toml` (the crate's declared minimum remains Rust 1.88).
 - Cargo.
 - A C++14-capable compiler and platform build tools.
 - Initialised Hunspell submodule.
@@ -70,7 +70,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The dependency lockfile and exact toolchain/target verification still need to be generated and checked in using the production build environment. The commands above have not yet been run against this branch.
+The private quality workflow is restricted to the self-hosted macOS ARM64 runner. It generates a Cargo lockfile, runs formatting, Rust tests and Clippy, builds the Node-API crate, then loads the compiled `.node` module and exercises its spelling, suggestion, locale and UTF-8 offset operations against the synthetic fixture. The generated lockfile is uploaded as a short-lived review artifact; it must still be reviewed and committed to this branch. No workflow execution has yet been recorded for the current branch head. Windows, macOS Intel and Linux builds remain separate outstanding gates.
 
 ## Node-API adapter
 
@@ -96,7 +96,7 @@ The new language-engine crate contains tests for:
 - Inflection, accented words, misspelling detection and suggestions.
 - Spelling issue offsets after multi-byte UTF-8 text.
 
-The synthetic dictionary is a test fixture, not a customer language pack. The tests have been added but have not yet been compiled or executed. No real dictionary has been engine-qualified by this change.
+The synthetic dictionary is a test fixture, not a customer language pack. The Rust tests and the Node-API smoke tests have been authored but have not yet been compiled or executed. No real dictionary has been engine-qualified by this change.
 
 ## Licensing
 
