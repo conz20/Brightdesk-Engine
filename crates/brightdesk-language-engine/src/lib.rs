@@ -268,13 +268,6 @@ fn validate_dictionary_file(
     fs::canonicalize(path).map_err(|error| EngineError::Io(error.to_string()))
 }
 
-fn path_as_c_string(path: &Path) -> Result<CString, EngineError> {
-    let value = path.to_str().ok_or(EngineError::InvalidPath(
-        "Dictionary path is not representable as UTF-8.",
-    ))?;
-    Ok(CString::new(value)?)
-}
-
 /// A locally loaded Hunspell dictionary. Retain one instance per installed
 /// language and reuse it for checks rather than reconstructing it per word.
 pub struct SpellChecker {
