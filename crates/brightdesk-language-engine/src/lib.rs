@@ -396,8 +396,13 @@ impl SpellChecker {
 
 #[cfg(test)]
 mod tests {
-    use super::{segment_words, segment_words_for_locale, EngineError, SpellChecker, MAX_TEXT_BYTES};
+    use super::{
+        segment_words, segment_words_for_locale, validate_dictionary_file, EngineError,
+        SpellChecker, MAX_AFFIX_BYTES, MAX_DICTIONARY_BYTES, MAX_TEXT_BYTES,
+    };
+    use std::fs;
     use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     fn fixture(name: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -469,4 +474,81 @@ mod tests {
         assert_eq!(issues[0].start, "café, ".len());
         assert_eq!(issues[0].end, "café, wurld".len());
     }
+
+    struct TemporaryDirectory(PathBuf);
+
+    impl TemporaryDirectory {
+        fn new() -> Self {
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("system clock after Unix epoch")
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!(
+                "brightdesk-language-engine-{}-{unique}",
+                std::process::id()
+            ));
+            fs::create_dir(&path).expect("create isolated test directory");
+            Self(path)
+        }
+    }
+
+    impl Drop for TemporaryDirectory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn rejects_affix_and_dictionary_files_with_invalid_utf8_bytes() {
+        let temporary = TemporaryDirectory::new();
+        let cases: [(&str, &str, u64, &str, &[u8]); 2] = [
+            (
+                "invalid.aff",
+                "aff",
+                MAX_AFFIX_BYTES,
+                "affix",
+                b"SET UTF-8\\n\\xFF",
+            ),
+            (
+                "invalid.dic",
+                "dic",
+                MAX_DICTIONARY_BYTES,
+                "dictionary",
+                b"1\\nhello\\n\\xFF",
+            ),
+        ];
+
+        for (filename, extension, limit, file_kind, bytes) in cases {
+            let path = temporary.0.join(filename);
+            fs::write(&path, bytes).expect("write invalid UTF-8 fixture");
+            assert!(matches!(
+                validate_dictionary_file(&path, extension, limit),
+                Err(EngineError::InvalidDictionaryEncoding(kind)) if kind == file_kind
+            ));
+        }
+    }
+
+    #[test]
+    fn accepts_valid_utf8_sequences_split_across_validation_chunks() {
+        let temporary = TemporaryDirectory::new();
+        let path = temporary.0.join("boundary.dic");
+        let mut bytes = vec![b'a'; 8_191];
+        bytes.extend_from_slice("é".as_bytes());
+        fs::write(&path, bytes).expect("write UTF-8 boundary fixture");
+
+        assert!(validate_dictionary_file(&path, "dic", MAX_DICTIONARY_BYTES).is_ok());
+    }
+
+    #[test]
+    fn rejects_truncated_utf8_sequences_at_end_of_dictionary_file() {
+        let temporary = TemporaryDirectory::new();
+        let path = temporary.0.join("truncated.dic");
+        fs::write(&path, b"1\\nhello\\n\\xC3").expect("write truncated UTF-8 fixture");
+
+        assert!(matches!(
+            validate_dictionary_file(&path, "dic", MAX_DICTIONARY_BYTES),
+            Err(EngineError::InvalidDictionaryEncoding("dictionary"))
+        ));
+    }
+
 }
