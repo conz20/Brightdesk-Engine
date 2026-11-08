@@ -10,6 +10,7 @@ The shared Rust workspace contains:
 
 - `brightdesk-engine-core`: platform-neutral resource-path validation.
 - `brightdesk-language-engine`: the local spelling and word-segmentation engine.
+- `brightdesk-language-native`: a Node-API wrapper exposing the shared Rust engine to Electron/Node.js.
 
 The language engine currently pins:
 
@@ -68,6 +69,18 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 The dependency lockfile and exact toolchain/target verification still need to be generated and checked in using the production build environment. The commands above have not yet been run against this branch.
+
+## Node-API adapter
+
+The `brightdesk-language-native` crate exposes the shared implementation through Node-API (N-API 8):
+
+- `engineInfo()`: reports the pinned engine versions and that the engine processes data locally without network access.
+- `new NativeSpellChecker(affPath, dicPath)`: opens one installed UTF-8 language pack.
+- `checkWord(word)`: returns the local spelling result.
+- `suggest(word)`: returns spelling suggestions.
+- `checkText(text)`: returns spelling issues and UTF-8 byte offsets.
+
+This is the adapter source, not a packaged binary. It has not yet been compiled, loaded by Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
 
 ## Tests currently authored
 
