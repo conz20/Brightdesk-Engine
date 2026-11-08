@@ -47,6 +47,12 @@ fn rejects_windows_device_names_on_every_platform() {
         "lpt9.log",
         "CONIN$",
         "CONOUT$.txt",
+        "COM¹",
+        "COM².txt",
+        "COM³.log",
+        "LPT¹",
+        "LPT².txt",
+        "LPT³.log",
     ] {
         assert!(
             validate_relative_resource_path(path).is_err(),
