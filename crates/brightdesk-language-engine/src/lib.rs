@@ -574,14 +574,14 @@ mod tests {
                 "aff",
                 MAX_AFFIX_BYTES,
                 "affix",
-                b"SET UTF-8\\n\\xFF",
+                b"SET UTF-8\n\xFF",
             ),
             (
                 "invalid.dic",
                 "dic",
                 MAX_DICTIONARY_BYTES,
                 "dictionary",
-                b"1\\nhello\\n\\xFF",
+                b"1\nhello\n\xFF",
             ),
         ];
 
@@ -610,7 +610,7 @@ mod tests {
     fn rejects_truncated_utf8_sequences_at_end_of_dictionary_file() {
         let temporary = TemporaryDirectory::new();
         let path = temporary.0.join("truncated.dic");
-        fs::write(&path, b"1\\nhello\\n\\xC3").expect("write truncated UTF-8 fixture");
+        fs::write(&path, b"1\nhello\n\xC3").expect("write truncated UTF-8 fixture");
 
         assert!(matches!(
             validate_dictionary_file(&path, "dic", MAX_DICTIONARY_BYTES),
