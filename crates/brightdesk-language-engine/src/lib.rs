@@ -1,6 +1,6 @@
 //! Brightdesk's shared local spelling and Unicode segmentation engine.
 //!
-//! Hunspell is linked into this library from the pinned upstream 1.7.3 source.
+//! Hunspell is linked into this library from the pinned upstream 1.7.6 source.
 //! ICU4X supplies compiled Unicode word-break data, including complex scripts.
 //! This crate contains no network client, telemetry, updater, or remote service.
 
@@ -14,7 +14,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-pub const HUNSPELL_VERSION: &str = "1.7.3";
+pub const HUNSPELL_VERSION: &str = "1.7.6";
 pub const ICU4X_VERSION: &str = "2.4.0";
 pub const MAX_AFFIX_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_DICTIONARY_BYTES: u64 = 60 * 1024 * 1024;
