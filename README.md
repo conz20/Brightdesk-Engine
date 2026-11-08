@@ -40,17 +40,20 @@ Exactly ten customer products consume shared Brightdesk capabilities:
 
 ## Development
 
-Requirements: Rust 1.88 or later, Cargo, a C++14-capable compiler and platform build tools.
+Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-capable compiler and platform build tools.
 
 ```sh
 git submodule update --init --recursive
 node --test tests/hunspell-upstream-build.test.js
+git submodule update --init --recursive
+cargo generate-lockfile
 cargo fmt --all -- --check
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --package brightdesk-language-native --release --locked
 ```
 
-These commands are the required checks, not evidence that they have already passed. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for build notes, resource boundaries, licensing requirements and the production approval checklist.
+The private quality workflow runs on the self-hosted macOS ARM64 runner only; it also smoke-tests the compiled Node-API addon and retains the generated Cargo lockfile as a review artifact. Windows, macOS Intel and Linux builds still require separate verification. These commands are the required checks, not evidence that they have already passed. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for build notes, resource boundaries, licensing requirements and the production approval checklist.
 
 ## Engineering requirements
 
