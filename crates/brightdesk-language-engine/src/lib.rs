@@ -5,12 +5,9 @@
 //! This crate contains no network client, telemetry, updater, or remote service.
 
 use icu_segmenter::{options::WordBreakInvariantOptions, WordSegmenter};
-use std::ffi::{CStr, CString, NulError};
 use std::fmt;
 use std::fs;
-use std::os::raw::{c_char, c_int};
 use std::path::{Path, PathBuf};
-use std::ptr::NonNull;
 use std::sync::Mutex;
 
 pub const HUNSPELL_VERSION: &str = "1.7.3";
@@ -78,22 +75,149 @@ impl fmt::Display for EngineError {
 
 impl std::error::Error for EngineError {}
 
-impl From<NulError> for EngineError {
-    fn from(_: NulError) -> Self {
-        Self::InvalidText
+// All unsafe C-API interaction is isolated here. The rest of the engine uses
+// only this safe, owned wrapper and cannot access a raw Hunspell pointer.
+mod hunspell_ffi {
+    #![allow(unsafe_code)]
+
+    use super::EngineError;
+    use std::ffi::{CStr, CString};
+    use std::os::raw::{c_char, c_int};
+    use std::path::Path;
+    use std::ptr::NonNull;
+
+    #[repr(C)]
+    struct Hunhandle {
+        _private: [u8; 0],
     }
-}
 
-struct HunspellHandle(NonNull<Hunhandle>);
+    unsafe extern "C" {
+        fn Hunspell_create(aff_path: *const c_char, dic_path: *const c_char) -> *mut Hunhandle;
+        fn Hunspell_destroy(handle: *mut Hunhandle);
+        fn Hunspell_spell(handle: *mut Hunhandle, word: *const c_char) -> c_int;
+        fn Hunspell_suggest(
+            handle: *mut Hunhandle,
+            suggestions: *mut *mut *mut c_char,
+            word: *const c_char,
+        ) -> c_int;
+        fn Hunspell_free_list(
+            handle: *mut Hunhandle,
+            suggestions: *mut *mut *mut c_char,
+            count: c_int,
+        );
+        fn Hunspell_get_dic_encoding(handle: *mut Hunhandle) -> *const c_char;
+    }
 
-// Hunspell handles are independent instances with no thread affinity. Every
-// call that uses a handle is serialised by SpellChecker::handle's Mutex.
-unsafe impl Send for HunspellHandle {}
+    pub(super) struct HunspellHandle(NonNull<Hunhandle>);
 
-impl Drop for HunspellHandle {
-    fn drop(&mut self) {
-        // The handle was created by Hunspell_create and is released exactly once.
-        unsafe { Hunspell_destroy(self.0.as_ptr()) };
+    // Each handle owns independent native state. The public wrapper serialises
+    // access through a Mutex before this Send implementation can be used.
+    unsafe impl Send for HunspellHandle {}
+
+    impl HunspellHandle {
+        pub(super) fn open(aff_path: &Path, dic_path: &Path) -> Result<Self, EngineError> {
+            let aff_path = path_as_c_string(aff_path)?;
+            let dic_path = path_as_c_string(dic_path)?;
+            let raw = unsafe { Hunspell_create(aff_path.as_ptr(), dic_path.as_ptr()) };
+            let handle = Self(NonNull::new(raw).ok_or(EngineError::HunspellInitialization)?);
+
+            // The RAII wrapper now owns the pointer. Any validation error below
+            // automatically runs Drop and releases the native allocation.
+            let encoding_pointer = unsafe { Hunspell_get_dic_encoding(handle.0.as_ptr()) };
+            if encoding_pointer.is_null() {
+                return Err(EngineError::NativeFailure(
+                    "Hunspell did not report the dictionary encoding.",
+                ));
+            }
+            let encoding = unsafe { CStr::from_ptr(encoding_pointer) }
+                .to_str()
+                .map_err(|_| {
+                    EngineError::NativeFailure("Hunspell returned an invalid encoding name.")
+                })?;
+
+            if !encoding.eq_ignore_ascii_case("UTF-8")
+                && !encoding.eq_ignore_ascii_case("UTF8")
+            {
+                return Err(EngineError::UnsupportedDictionaryEncoding(
+                    encoding.to_owned(),
+                ));
+            }
+
+            Ok(handle)
+        }
+
+        pub(super) fn spell_word(&self, word: &str) -> Result<bool, EngineError> {
+            let word = CString::new(word).map_err(|_| EngineError::InvalidText)?;
+            let result = unsafe { Hunspell_spell(self.0.as_ptr(), word.as_ptr()) };
+            Ok(result != 0)
+        }
+
+        pub(super) fn suggest(&self, word: &str) -> Result<Vec<String>, EngineError> {
+            const MAX_NATIVE_SUGGESTIONS: usize = 256;
+            const MAX_SUGGESTIONS: usize = 10;
+
+            let word = CString::new(word).map_err(|_| EngineError::InvalidText)?;
+            let mut list: *mut *mut c_char = std::ptr::null_mut();
+            let count = unsafe { Hunspell_suggest(self.0.as_ptr(), &mut list, word.as_ptr()) };
+
+            if count < 0 {
+                return Err(EngineError::NativeFailure(
+                    "Hunspell returned an invalid suggestion count.",
+                ));
+            }
+            if count > MAX_NATIVE_SUGGESTIONS as c_int {
+                if !list.is_null() {
+                    unsafe { Hunspell_free_list(self.0.as_ptr(), &mut list, count) };
+                }
+                return Err(EngineError::NativeFailure(
+                    "Hunspell returned an excessive suggestion count.",
+                ));
+            }
+            if count > 0 && list.is_null() {
+                return Err(EngineError::NativeFailure(
+                    "Hunspell returned a suggestion count without a suggestion list.",
+                ));
+            }
+
+            let copied = (0..count as usize)
+                .take(MAX_SUGGESTIONS)
+                .map(|index| {
+                    let value = unsafe { *list.add(index) };
+                    if value.is_null() {
+                        return Err(EngineError::NativeFailure(
+                            "Hunspell returned an empty suggestion.",
+                        ));
+                    }
+                    unsafe { CStr::from_ptr(value) }
+                        .to_str()
+                        .map(str::to_owned)
+                        .map_err(|_| {
+                            EngineError::NativeFailure(
+                                "Hunspell returned a non-UTF-8 suggestion.",
+                            )
+                        })
+                })
+                .collect::<Result<Vec<_>, _>>();
+
+            if count > 0 {
+                unsafe { Hunspell_free_list(self.0.as_ptr(), &mut list, count) };
+            }
+            copied
+        }
+    }
+
+    fn path_as_c_string(path: &Path) -> Result<CString, EngineError> {
+        let value = path.to_str().ok_or(EngineError::InvalidPath(
+            "Dictionary path is not representable as UTF-8.",
+        ))?;
+        CString::new(value).map_err(|_| EngineError::InvalidText)
+    }
+
+    impl Drop for HunspellHandle {
+        fn drop(&mut self) {
+            // This pointer was returned by Hunspell_create and is released once.
+            unsafe { Hunspell_destroy(self.0.as_ptr()) };
+        }
     }
 }
 
@@ -178,7 +302,7 @@ fn path_as_c_string(path: &Path) -> Result<CString, EngineError> {
 /// A locally loaded Hunspell dictionary. Retain one instance per installed
 /// language and reuse it for checks rather than reconstructing it per word.
 pub struct SpellChecker {
-    handle: Mutex<HunspellHandle>,
+    handle: Mutex<hunspell_ffi::HunspellHandle>,
 }
 
 impl SpellChecker {
@@ -198,29 +322,7 @@ impl SpellChecker {
             ));
         }
 
-        let aff_path = path_as_c_string(&aff_path)?;
-        let dic_path = path_as_c_string(&dic_path)?;
-        let raw_handle = unsafe { Hunspell_create(aff_path.as_ptr(), dic_path.as_ptr()) };
-        let handle = HunspellHandle(
-            NonNull::new(raw_handle).ok_or(EngineError::HunspellInitialization)?,
-        );
-
-        // Wrap the native handle immediately so every later error path destroys
-        // it exactly once instead of leaking the allocation.
-        let encoding_pointer = unsafe { Hunspell_get_dic_encoding(handle.0.as_ptr()) };
-        if encoding_pointer.is_null() {
-            return Err(EngineError::NativeFailure(
-                "Hunspell did not report the dictionary encoding.",
-            ));
-        }
-        let encoding = unsafe { CStr::from_ptr(encoding_pointer) }
-            .to_str()
-            .map_err(|_| EngineError::NativeFailure("Hunspell returned an invalid encoding name."))?;
-
-        if !encoding.eq_ignore_ascii_case("UTF-8") && !encoding.eq_ignore_ascii_case("UTF8") {
-            return Err(EngineError::UnsupportedDictionaryEncoding(encoding.to_owned()));
-        }
-
+        let handle = hunspell_ffi::HunspellHandle::open(&aff_path, &dic_path)?;
         Ok(Self {
             handle: Mutex::new(handle),
         })
@@ -234,10 +336,8 @@ impl SpellChecker {
         if word.is_empty() || word.chars().any(char::is_whitespace) {
             return Err(EngineError::InvalidText);
         }
-        let word = CString::new(word)?;
         let handle = self.handle.lock().map_err(|_| EngineError::PoisonedHandle)?;
-        let result = unsafe { Hunspell_spell(handle.0.as_ptr(), word.as_ptr()) };
-        Ok(result != 0)
+        handle.spell_word(word)
     }
 
     /// Returns up to ten Hunspell suggestions for one UTF-8 word.
@@ -248,42 +348,8 @@ impl SpellChecker {
         if word.is_empty() || word.chars().any(char::is_whitespace) {
             return Err(EngineError::InvalidText);
         }
-        let word = CString::new(word)?;
         let handle = self.handle.lock().map_err(|_| EngineError::PoisonedHandle)?;
-        let mut list: *mut *mut c_char = std::ptr::null_mut();
-        let count = unsafe { Hunspell_suggest(handle.0.as_ptr(), &mut list, word.as_ptr()) };
-
-        if count < 0 {
-            return Err(EngineError::NativeFailure("Hunspell returned an invalid suggestion count."));
-        }
-        if count > MAX_NATIVE_SUGGESTIONS as c_int {
-            if !list.is_null() {
-                unsafe { Hunspell_free_list(handle.0.as_ptr(), &mut list, count) };
-            }
-            return Err(EngineError::NativeFailure("Hunspell returned an excessive suggestion count."));
-        }
-        if count > 0 && list.is_null() {
-            return Err(EngineError::NativeFailure(
-                "Hunspell returned a suggestion count without a suggestion list.",
-            ));
-        }
-
-        let copied = (0..count as usize)
-            .take(MAX_SUGGESTIONS)
-            .map(|index| {
-                let value = unsafe { *list.add(index) };
-                if value.is_null() {
-                    return Err(EngineError::NativeFailure("Hunspell returned an empty suggestion."));
-                }
-                unsafe { CStr::from_ptr(value) }
-                    .to_str()
-                    .map(str::to_owned)
-                    .map_err(|_| EngineError::NativeFailure("Hunspell returned a non-UTF-8 suggestion."))
-            })
-            .collect::<Result<Vec<_>, _>>();
-
-        unsafe { Hunspell_free_list(handle.0.as_ptr(), &mut list, count) };
-        copied
+        handle.suggest(word)
     }
 
     /// Finds misspellings in text. Text and dictionary content remain local.
