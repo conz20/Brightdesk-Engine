@@ -11,6 +11,7 @@ use icu_segmenter::{
 };
 use std::fmt;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -28,6 +29,7 @@ pub enum EngineError {
     Io(String),
     HunspellInitialization,
     UnsupportedDictionaryEncoding(String),
+    InvalidDictionaryEncoding(&'static str),
     InvalidLocale,
     InputTooLong(&'static str),
     InvalidText,
@@ -46,6 +48,10 @@ impl fmt::Display for EngineError {
             Self::UnsupportedDictionaryEncoding(encoding) => write!(
                 formatter,
                 "Dictionary encoding {encoding} is not supported at runtime. Brightdesk language packs must be normalised to UTF-8 before approval."
+            ),
+            Self::InvalidDictionaryEncoding(kind) => write!(
+                formatter,
+                "The {kind} file is not valid UTF-8. Brightdesk language packs must be normalised to UTF-8 before approval."
             ),
             Self::InvalidLocale => formatter.write_str("The spelling language must be a valid BCP 47 language tag, such as en-AU or fr-FR."),
             Self::InputTooLong(kind) => write!(formatter, "{kind} exceeds Brightdesk's safety limit."),
@@ -284,6 +290,60 @@ pub fn segment_words_for_locale(
     word_tokens(text, segmenter.segment_str(text))
 }
 
+fn validate_utf8_reader(
+    mut reader: impl Read,
+    file_kind: &'static str,
+) -> Result<(), EngineError> {
+    const CHUNK_BYTES: usize = 8 * 1024;
+
+    let mut buffer = [0u8; CHUNK_BYTES];
+    let mut pending = Vec::with_capacity(4);
+
+    loop {
+        let read = match reader.read(&mut buffer) {
+            Ok(read) => read,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(EngineError::Io(error.to_string())),
+        };
+
+        if read == 0 {
+            return if pending.is_empty() {
+                Ok(())
+            } else {
+                Err(EngineError::InvalidDictionaryEncoding(file_kind))
+            };
+        }
+
+        pending.extend_from_slice(&buffer[..read]);
+        match std::str::from_utf8(&pending) {
+            Ok(_) => pending.clear(),
+            Err(error) => {
+                if error.error_len().is_some() {
+                    return Err(EngineError::InvalidDictionaryEncoding(file_kind));
+                }
+
+                // Keep only the incomplete trailing code point so a valid
+                // multi-byte sequence can continue in the next read chunk.
+                let valid_bytes = error.valid_up_to();
+                if valid_bytes > 0 {
+                    pending.drain(..valid_bytes);
+                }
+                if pending.len() > 3 {
+                    return Err(EngineError::InvalidDictionaryEncoding(file_kind));
+                }
+            }
+        }
+    }
+}
+
+fn validate_utf8_dictionary_file(
+    path: &Path,
+    file_kind: &'static str,
+) -> Result<(), EngineError> {
+    let file = fs::File::open(path).map_err(|error| EngineError::Io(error.to_string()))?;
+    validate_utf8_reader(file, file_kind)
+}
+
 fn validate_dictionary_file(
     path: &Path,
     expected_extension: &str,
@@ -305,7 +365,14 @@ fn validate_dictionary_file(
             "Dictionary file extension does not match its expected type.",
         ));
     }
-    fs::canonicalize(path).map_err(|error| EngineError::Io(error.to_string()))
+    let canonical = fs::canonicalize(path).map_err(|error| EngineError::Io(error.to_string()))?;
+    let file_kind = match expected_extension {
+        "aff" => "affix",
+        "dic" => "dictionary",
+        _ => return Err(EngineError::InvalidPath("Dictionary file extension is unsupported.")),
+    };
+    validate_utf8_dictionary_file(&canonical, file_kind)?;
+    Ok(canonical)
 }
 
 /// A locally loaded Hunspell dictionary. Retain one instance per installed
