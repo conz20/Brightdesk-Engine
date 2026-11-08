@@ -293,11 +293,13 @@ pub fn segment_words_for_locale(
 fn validate_utf8_reader(
     mut reader: impl Read,
     file_kind: &'static str,
+    max_bytes: u64,
 ) -> Result<(), EngineError> {
     const CHUNK_BYTES: usize = 8 * 1024;
 
     let mut buffer = [0u8; CHUNK_BYTES];
     let mut pending = Vec::with_capacity(4);
+    let mut total_bytes = 0_u64;
 
     loop {
         let read = match reader.read(&mut buffer) {
@@ -312,6 +314,13 @@ fn validate_utf8_reader(
             } else {
                 Err(EngineError::InvalidDictionaryEncoding(file_kind))
             };
+        }
+
+        total_bytes = total_bytes
+            .checked_add(read as u64)
+            .ok_or(EngineError::InputTooLong("Dictionary file"))?;
+        if total_bytes > max_bytes {
+            return Err(EngineError::InputTooLong("Dictionary file"));
         }
 
         pending.extend_from_slice(&buffer[..read]);
@@ -339,9 +348,10 @@ fn validate_utf8_reader(
 fn validate_utf8_dictionary_file(
     path: &Path,
     file_kind: &'static str,
+    max_bytes: u64,
 ) -> Result<(), EngineError> {
     let file = fs::File::open(path).map_err(|error| EngineError::Io(error.to_string()))?;
-    validate_utf8_reader(file, file_kind)
+    validate_utf8_reader(file, file_kind, max_bytes)
 }
 
 fn validate_dictionary_file(
@@ -371,7 +381,7 @@ fn validate_dictionary_file(
         "dic" => "dictionary",
         _ => return Err(EngineError::InvalidPath("Dictionary file extension is unsupported.")),
     };
-    validate_utf8_dictionary_file(&canonical, file_kind)?;
+    validate_utf8_dictionary_file(&canonical, file_kind, max_bytes)?;
     Ok(canonical)
 }
 
