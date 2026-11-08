@@ -1,10 +1,11 @@
 # Brightdesk Engine third-party notices
 
-## Hunspell 1.7.3
+## Hunspell 1.7.6
 
 - Project: Hunspell
 - Upstream: https://github.com/hunspell/hunspell
-- Pinned source commit: `c5f98152a274e25b5107101104bef632b83a0cc9`
+- Upstream release: v1.7.6 (published 26 October 2026).
+- Pinned source commit: `15faca15532b34db3106d50f162e5edc2503d6d6`
 - Source submodule: `vendor/hunspell`
 - Upstream licence declaration: MPL 1.1, GPL 2.0 or later, or LGPL 2.1 or later.
 - Copyright and contributor notices: retained in the upstream source files and `vendor/hunspell/license.hunspell`.
