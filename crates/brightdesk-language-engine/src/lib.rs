@@ -57,7 +57,7 @@ impl std::error::Error for EngineError {}
 mod hunspell_ffi {
     #![allow(unsafe_code)]
 
-    use super::EngineError;
+    use super::{EngineError, MAX_SUGGESTIONS};
     use std::ffi::{CStr, CString};
     use std::os::raw::{c_char, c_int};
     use std::path::Path;
@@ -131,7 +131,6 @@ mod hunspell_ffi {
 
         pub(super) fn suggest(&self, word: &str) -> Result<Vec<String>, EngineError> {
             const MAX_NATIVE_SUGGESTIONS: usize = 256;
-            const MAX_SUGGESTIONS: usize = 10;
 
             let word = CString::new(word).map_err(|_| EngineError::InvalidText)?;
             let mut list: *mut *mut c_char = std::ptr::null_mut();
