@@ -16,12 +16,12 @@ The language engine currently pins:
 
 | Component | Pinned version | Purpose |
 |---|---:|---|
-| Hunspell | 1.7.3 | Hunspell affix rules, spelling checks and suggestions |
+| Hunspell | 1.7.6 | Hunspell affix rules, spelling checks and suggestions |
 | ICU4X `icu_segmenter` | 2.4.0 | Unicode word segmentation and complex-script models |
 | ICU4X `icu_locale_core` | 2.4.0 | BCP 47 language identifier parsing for locale-aware segmentation |
 | Rust `cc` build helper | 1.11.1 | Compiles the pinned Hunspell C++ source |
 
-Hunspell is included as a Git submodule at the immutable upstream commit `c5f98152a274e25b5107101104bef632b83a0cc9`. The submodule must be checked out recursively before building.
+Hunspell is included as a Git submodule at the immutable upstream commit `15faca15532b34db3106d50f162e5edc2503d6d6`. The submodule must be checked out recursively before building.
 
 ## Local engine interface
 
@@ -58,7 +58,7 @@ Requirements:
 
 - Rust toolchain 1.88 or later.
 - Cargo.
-- A C++11-capable compiler and platform build tools.
+- A C++14-capable compiler and platform build tools.
 - Initialised Hunspell submodule.
 
 From the repository root:
