@@ -45,7 +45,6 @@ Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-
 ```sh
 git submodule update --init --recursive
 node --test tests/hunspell-upstream-build.test.js
-git submodule update --init --recursive
 cargo generate-lockfile
 cargo fmt --all -- --check
 cargo test --workspace --locked
