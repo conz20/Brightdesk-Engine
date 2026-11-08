@@ -55,11 +55,11 @@ impl NativeSpellChecker {
         self.inner.suggest(&word).map_err(to_napi_error)
     }
 
-    /// Checks a UTF-8 text value locally and returns byte offsets plus suggestions.
+    /// Checks text locally using the selected BCP 47 language and returns byte offsets.
     #[napi]
-    pub fn check_text(&self, text: String) -> napi::Result<Vec<SpellingIssue>> {
+    pub fn check_text(&self, locale: String, text: String) -> napi::Result<Vec<SpellingIssue>> {
         self.inner
-            .check_text(&text)
+            .check_text_for_locale(&locale, &text)
             .map_err(to_napi_error)?
             .into_iter()
             .map(|issue| {
