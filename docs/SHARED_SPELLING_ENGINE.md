@@ -46,7 +46,7 @@ The official language-pack build pipeline must therefore convert a source dictio
 
 ## Resource and security boundary
 
-The engine rejects dictionary files that are not regular files, rejects symbolic-link files, enforces size and extension limits, canonicalises the paths, and requires both files to belong to the same directory.
+The engine rejects dictionary files that are not regular files, rejects symbolic-link files, enforces size and extension limits both from filesystem metadata and while streaming UTF-8 validation, canonicalises the paths, and requires both files to belong to the same directory.
 
 These checks are defence in depth, not a replacement for the language-pack installer. The installer must verify the full signed or otherwise authenticated Brightdesk manifest, SHA-256 hashes, pack identity, source revision, licence notices and extraction destination before exposing a dictionary to this library. Archive extraction must be symlink-safe and must enforce containment beneath the private Brightdesk resource directory.
 
