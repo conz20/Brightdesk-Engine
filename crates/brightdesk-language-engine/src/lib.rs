@@ -464,10 +464,12 @@ impl SpellChecker {
 #[cfg(test)]
 mod tests {
     use super::{
-        segment_words, segment_words_for_locale, validate_dictionary_file, EngineError,
+        segment_words, segment_words_for_locale, validate_dictionary_file, validate_utf8_reader,
+        EngineError,
         SpellChecker, MAX_AFFIX_BYTES, MAX_DICTIONARY_BYTES, MAX_TEXT_BYTES,
     };
     use std::fs;
+    use std::io::Cursor;
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -593,6 +595,16 @@ mod tests {
                 Err(EngineError::InvalidDictionaryEncoding(kind)) if kind == file_kind
             ));
         }
+    }
+
+    #[test]
+    fn rejects_dictionary_streams_that_grow_beyond_the_size_limit() {
+        let result = validate_utf8_reader(Cursor::new(b"four"), "dictionary", 3);
+
+        assert!(matches!(
+            result,
+            Err(EngineError::InputTooLong("Dictionary file"))
+        ));
     }
 
     #[test]
