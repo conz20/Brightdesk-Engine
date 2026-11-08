@@ -201,11 +201,14 @@ impl SpellChecker {
         let aff_path = path_as_c_string(&aff_path)?;
         let dic_path = path_as_c_string(&dic_path)?;
         let raw_handle = unsafe { Hunspell_create(aff_path.as_ptr(), dic_path.as_ptr()) };
-        let handle = NonNull::new(raw_handle).ok_or(EngineError::HunspellInitialization)?;
+        let handle = HunspellHandle(
+            NonNull::new(raw_handle).ok_or(EngineError::HunspellInitialization)?,
+        );
 
-        let encoding_pointer = unsafe { Hunspell_get_dic_encoding(handle.as_ptr()) };
+        // Wrap the native handle immediately so every later error path destroys
+        // it exactly once instead of leaking the allocation.
+        let encoding_pointer = unsafe { Hunspell_get_dic_encoding(handle.0.as_ptr()) };
         if encoding_pointer.is_null() {
-            unsafe { Hunspell_destroy(handle.as_ptr()) };
             return Err(EngineError::NativeFailure(
                 "Hunspell did not report the dictionary encoding.",
             ));
@@ -215,12 +218,11 @@ impl SpellChecker {
             .map_err(|_| EngineError::NativeFailure("Hunspell returned an invalid encoding name."))?;
 
         if !encoding.eq_ignore_ascii_case("UTF-8") && !encoding.eq_ignore_ascii_case("UTF8") {
-            unsafe { Hunspell_destroy(handle.as_ptr()) };
             return Err(EngineError::UnsupportedDictionaryEncoding(encoding.to_owned()));
         }
 
         Ok(Self {
-            handle: Mutex::new(HunspellHandle(handle)),
+            handle: Mutex::new(handle),
         })
     }
 
@@ -255,8 +257,15 @@ impl SpellChecker {
             return Err(EngineError::NativeFailure("Hunspell returned an invalid suggestion count."));
         }
         if count > MAX_NATIVE_SUGGESTIONS as c_int {
-            unsafe { Hunspell_free_list(handle.0.as_ptr(), &mut list, count) };
+            if !list.is_null() {
+                unsafe { Hunspell_free_list(handle.0.as_ptr(), &mut list, count) };
+            }
             return Err(EngineError::NativeFailure("Hunspell returned an excessive suggestion count."));
+        }
+        if count > 0 && list.is_null() {
+            return Err(EngineError::NativeFailure(
+                "Hunspell returned a suggestion count without a suggestion list.",
+            ));
         }
 
         let copied = (0..count as usize)
