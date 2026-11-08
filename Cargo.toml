@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/brightdesk-engine-core",
     "crates/brightdesk-language-engine",
+    "crates/brightdesk-language-native",
 ]
 
 [workspace.package]
