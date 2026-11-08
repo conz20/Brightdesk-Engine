@@ -398,7 +398,7 @@ impl SpellChecker {
 
 #[cfg(test)]
 mod tests {
-    use super::{segment_words, EngineError, SpellChecker, MAX_TEXT_BYTES};
+    use super::{segment_words, segment_words_for_locale, EngineError, SpellChecker, MAX_TEXT_BYTES};
     use std::path::PathBuf;
 
     fn fixture(name: &str) -> PathBuf {
@@ -425,6 +425,21 @@ mod tests {
     }
 
     #[test]
+    fn applies_bcp47_locale_hints_for_complex_script_segmentation() {
+        let japanese = segment_words_for_locale("こんにちは世界", "ja")
+            .expect("segment Japanese with a locale hint");
+        let thai = segment_words_for_locale("ทุกสองสัปดาห์", "th-TH")
+            .expect("segment Thai with a regional locale hint");
+
+        assert_eq!(japanese.len(), 2);
+        assert!(thai.len() >= 2);
+        assert!(matches!(
+            segment_words_for_locale("Hello world", "en_AU"),
+            Err(EngineError::InvalidLocale)
+        ));
+    }
+
+    #[test]
     fn rejects_text_above_the_bounded_input_size() {
         let text = "a".repeat(MAX_TEXT_BYTES + 1);
         assert!(matches!(
@@ -448,7 +463,9 @@ mod tests {
     fn checks_text_and_reports_utf8_byte_offsets() {
         let checker = SpellChecker::open(fixture("en-test.aff"), fixture("en-test.dic"))
             .expect("open synthetic UTF-8 dictionary");
-        let issues = checker.check_text("café, wurld!").expect("check text");
+        let issues = checker
+            .check_text_for_locale("en-AU", "café, wurld!")
+            .expect("check text in Australian English");
         assert_eq!(issues.len(), 1);
         assert_eq!(issues[0].word, "wurld");
         assert_eq!(issues[0].start, "café, ".len());
