@@ -24,6 +24,7 @@ fn main() {
         "filemgr.cxx",
         "hashmgr.cxx",
         "hunspell.cxx",
+        "hunspelltrace.cxx",
         "hunzip.cxx",
         "phonet.cxx",
         "replist.cxx",
@@ -33,7 +34,7 @@ fn main() {
     let mut build = cc::Build::new();
     build
         .cpp(true)
-        .std("c++11")
+        .std("c++14")
         .include(&source_root)
         .include(&hunspell_source)
         .define("HUNSPELL_STATIC", None);
