@@ -4,7 +4,11 @@
 //! ICU4X supplies compiled Unicode word-break data, including complex scripts.
 //! This crate contains no network client, telemetry, updater, or remote service.
 
-use icu_segmenter::{options::WordBreakInvariantOptions, WordSegmenter};
+use icu_locale_core::LanguageIdentifier;
+use icu_segmenter::{
+    options::{WordBreakInvariantOptions, WordBreakOptions},
+    WordSegmenter,
+};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,6 +28,7 @@ pub enum EngineError {
     Io(String),
     HunspellInitialization,
     UnsupportedDictionaryEncoding(String),
+    InvalidLocale,
     InputTooLong(&'static str),
     InvalidText,
     NativeFailure(&'static str),
@@ -42,6 +47,7 @@ impl fmt::Display for EngineError {
                 formatter,
                 "Dictionary encoding {encoding} is not supported at runtime. Brightdesk language packs must be normalised to UTF-8 before approval."
             ),
+            Self::InvalidLocale => formatter.write_str("The spelling language must be a valid BCP 47 language tag, such as en-AU or fr-FR."),
             Self::InputTooLong(kind) => write!(formatter, "{kind} exceeds Brightdesk's safety limit."),
             Self::InvalidText => formatter.write_str("Text contains an invalid string value."),
             Self::NativeFailure(message) => formatter.write_str(message),
@@ -212,23 +218,28 @@ pub struct SpellingIssue {
     pub suggestions: Vec<String>,
 }
 
-/// Splits text into Unicode-aware word-like spans using ICU4X's compiled data.
-/// The automatic model includes complex-script segmentation for Chinese,
-/// Japanese, Khmer, Lao, Myanmar, and Thai.
-pub fn segment_words(text: &str) -> Result<Vec<WordToken>, EngineError> {
+fn word_tokens(
+    text: &str,
+    boundaries: impl IntoIterator<Item = usize>,
+) -> Result<Vec<WordToken>, EngineError> {
     if text.len() > MAX_TEXT_BYTES {
         return Err(EngineError::InputTooLong("Text"));
     }
 
-    let segmenter = WordSegmenter::new_auto(WordBreakInvariantOptions::default());
-    let boundaries: Vec<usize> = segmenter.segment_str(text).collect();
+    let boundaries: Vec<usize> = boundaries.into_iter().collect();
     let mut tokens = Vec::new();
 
     for pair in boundaries.windows(2) {
         let start = pair[0];
         let end = pair[1];
-        if start >= end || end > text.len() || !text.is_char_boundary(start) || !text.is_char_boundary(end) {
-            return Err(EngineError::NativeFailure("ICU4X returned an invalid text boundary."));
+        if start >= end
+            || end > text.len()
+            || !text.is_char_boundary(start)
+            || !text.is_char_boundary(end)
+        {
+            return Err(EngineError::NativeFailure(
+                "ICU4X returned an invalid text boundary.",
+            ));
         }
 
         let part = &text[start..end];
@@ -242,6 +253,37 @@ pub fn segment_words(text: &str) -> Result<Vec<WordToken>, EngineError> {
     }
 
     Ok(tokens)
+}
+
+/// Segments text using ICU4X's best compiled data for complex scripts,
+/// without an explicit language hint.
+pub fn segment_words(text: &str) -> Result<Vec<WordToken>, EngineError> {
+    if text.len() > MAX_TEXT_BYTES {
+        return Err(EngineError::InputTooLong("Text"));
+    }
+    let segmenter = WordSegmenter::new_auto(WordBreakInvariantOptions::default());
+    word_tokens(text, segmenter.segment_str(text))
+}
+
+/// Segments text using its BCP 47 language tag to improve locale-aware
+/// word-boundary selection. Complex-script compiled models remain enabled.
+pub fn segment_words_for_locale(
+    text: &str,
+    locale: &str,
+) -> Result<Vec<WordToken>, EngineError> {
+    if text.len() > MAX_TEXT_BYTES {
+        return Err(EngineError::InputTooLong("Text"));
+    }
+    let locale = LanguageIdentifier::try_from_str(locale)
+        .map_err(|_| EngineError::InvalidLocale)?;
+    let options = WordBreakOptions {
+        content_locale: Some(&locale),
+        ..WordBreakOptions::default()
+    };
+    let segmenter = WordSegmenter::try_new_auto(options).map_err(|_| {
+        EngineError::NativeFailure("ICU4X could not create a locale-aware word segmenter.")
+    })?;
+    word_tokens(text, segmenter.segment_str(text))
 }
 
 fn validate_dictionary_file(
@@ -321,9 +363,23 @@ impl SpellChecker {
         handle.suggest(word)
     }
 
-    /// Finds misspellings in text. Text and dictionary content remain local.
+    /// Finds misspellings in text with locale-invariant segmentation.
+    /// Use check_text_for_locale when the document language is known.
     pub fn check_text(&self, text: &str) -> Result<Vec<SpellingIssue>, EngineError> {
-        let tokens = segment_words(text)?;
+        self.check_tokens(segment_words(text)?)
+    }
+
+    /// Finds misspellings using locale-aware segmentation and local Hunspell
+    /// spelling rules. The locale must be a valid BCP 47 language identifier.
+    pub fn check_text_for_locale(
+        &self,
+        locale: &str,
+        text: &str,
+    ) -> Result<Vec<SpellingIssue>, EngineError> {
+        self.check_tokens(segment_words_for_locale(text, locale)?)
+    }
+
+    fn check_tokens(&self, tokens: Vec<WordToken>) -> Result<Vec<SpellingIssue>, EngineError> {
         let mut issues = Vec::new();
 
         for token in tokens {
