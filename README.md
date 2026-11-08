@@ -1,22 +1,28 @@
-# Brightdesk-Engine
+# Brightdesk Engine
 
-Shared native and core engine for the private Brightdesk ecosystem.
+Shared native and language-processing foundations for the private Brightdesk ecosystem.
 
-## Purpose and ownership
+## Current implementation
 
-Owns shared low-level capabilities and stable native interfaces used by Brightdesk products. Rust remains a supported implementation language. Node-API boundaries must be explicit, versioned and tested; product-specific UI and AI orchestration do not belong here.
+- `brightdesk-engine-core`: Rust resource-path safety primitives with regression tests.
+- `brightdesk-language-engine`: local Hunspell 1.7.3 spelling checks and suggestions, plus ICU4X 2.4.0 Unicode word segmentation.
+- `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `c5f98152a274e25b5107101104bef632b83a0cc9`.
 
-## Current verified status
+The language engine is being added on the existing draft pull request. Its test fixtures are synthetic and are not customer language packs.
 
-As of 7 November 2026, this repository has been created and is private. Its root currently contains only this README. No source implementation, package, published release, reusable service or passing test suite has been verified in this repository. The descriptions below are the intended scope, not a claim that these capabilities are already implemented.
+## Production status
 
-## First implementation stage
+<badge>Not production-approved</badge>
 
-Proposed first deliverables: audit existing Rust implementations across product repositories, define crate ownership and public APIs, add compatibility tests, then migrate only after source/destination parity is proven. The repository currently contains only this README; no engine implementation is claimed here.
+The source implementation and regression tests have been added, but the build has not yet been compiled or run in the required environment. A reproducible Cargo lockfile, cross-platform native builds, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
 
-## Ecosystem connections
+Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
-The customer-facing desktop experience is coordinated by [Brightdesk Office Suite](https://github.com/connormolloy12/Brightdesk-suite). The ten products remain in their own repositories:
+## Ecosystem scope
+
+This repository owns shared low-level Rust capabilities and versioned native interfaces. Product-specific UI and AI orchestration remain outside this repository.
+
+Exactly ten customer products consume shared Brightdesk capabilities:
 
 - [Brightdesk Pages](https://github.com/connormolloy12/Brightdesk-Pages)
 - [Brightdesk Sheets](https://github.com/connormolloy12/Brightdesk-Sheets)
@@ -29,21 +35,32 @@ The customer-facing desktop experience is coordinated by [Brightdesk Office Suit
 - [Brightdesk To Do](https://github.com/connormolloy12/Brightdesk-To-Do)
 - [Brightdesk Workspace](https://github.com/connormolloy12/Brightdesk-Workspace)
 
-[Brightdesk-AI](https://github.com/connormolloy12/Brightdesk-AI) is the separate private engineering control plane. This repository must not depend on AI being available at runtime. AI-specific models, prompts, agent orchestration and AI tests belong in Brightdesk-AI.
+[Brightdesk-AI](https://github.com/connormolloy12/Brightdesk-AI) remains separate engineering infrastructure. This repository must not depend on AI availability at runtime.
 
-The shared architecture and dependency rules are documented in the [Brightdesk developer ecosystem architecture](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/DEVELOPER_ECOSYSTEM_ARCHITECTURE.md).
+## Development
 
-## Engineering rules
+Requirements: Rust 1.88 or later, Cargo, a C++11-capable compiler and platform build tools.
 
-- Preserve existing implementations and programming languages across the ecosystem; do not standardise by deleting or rewriting language choices.
-- Keep Rust supported where the component requires native/core functionality.
-- Use versioned, documented interfaces. Shared repositories must not depend on product repositories.
-- Add tests before implementing new behaviour and run the repository's full checks before proposing integration.
-- Keep repositories private and use least-privilege access.
-- Review third-party licences before adding code, fonts, icons or other assets.
-- Do not add paid services, metered APIs or paid build infrastructure without separate approval.
-- Do not publish a release or merge integration changes automatically.
+```sh
+git submodule update --init --recursive
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
 
-## Planned repository
+These commands are the required checks, not evidence that they have already passed. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for build notes, resource boundaries, licensing requirements and the production approval checklist.
 
-[Brightdesk-Release-Tools](https://github.com/connormolloy12/Brightdesk-Release-Tools) is still awaiting creation. It is not a dependency for this repository's first implementation stage.
+## Engineering requirements
+
+- Preserve existing implementations until shared-engine parity is demonstrated.
+- Use versioned interfaces and keep shared repositories independent of product repositories.
+- Keep all customer spelling checks local; no document text is sent to an external spelling service.
+- Permit customer internet access only for official Brightdesk product updates and approved Brightdesk language-pack delivery.
+- Keep installed dictionaries usable offline.
+- Do not distribute a dictionary unless its full redistribution terms and attribution are cleared.
+- Keep the repositories private and do not add paid services or build infrastructure without separate approval.
+- Do not merge integration changes, publish releases or tags automatically.
+
+## Licensing
+
+Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
