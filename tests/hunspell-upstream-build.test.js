@@ -33,9 +33,9 @@ test('Brightdesk pins the approved Hunspell source version and immutable revisio
 });
 
 test('Brightdesk compiles the complete Hunspell 1.7.6 C++14 library source set', () => {
-  assert.match(buildScript, /\\.std\\("c\\+\\+14"\\)/);
-  const sourceBlock = /let sources = \\[([\\s\\S]*?)\\];/.exec(buildScript);
+  assert.match(buildScript, /\.std\("c\+\+14"\)/);
+  const sourceBlock = /let sources = \[([\s\S]*?)\];/.exec(buildScript);
   assert.ok(sourceBlock, 'build script must declare its explicit Hunspell source list');
-  const sources = [...sourceBlock[1].matchAll(/"([a-z]+\\.cxx)"/g)].map(match => match[1]);
+  const sources = [...sourceBlock[1].matchAll(/"([a-z]+\.cxx)"/g)].map(match => match[1]);
   assert.deepEqual(sources, EXPECTED_SOURCES);
 });
