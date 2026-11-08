@@ -52,6 +52,7 @@ fn is_reserved_windows_device_name(segment: &str) -> bool {
     matches!(
         stem.as_str(),
         "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
+            | "COM¹" | "COM²" | "COM³" | "LPT¹" | "LPT²" | "LPT³"
     ) || ["COM", "LPT"].iter().any(|prefix| {
         (1..=9).any(|number| stem == format!("{prefix}{number}"))
     })
