@@ -18,6 +18,7 @@ The language engine currently pins:
 |---|---:|---|
 | Hunspell | 1.7.3 | Hunspell affix rules, spelling checks and suggestions |
 | ICU4X `icu_segmenter` | 2.4.0 | Unicode word segmentation and complex-script models |
+| ICU4X `icu_locale_core` | 2.4.0 | BCP 47 language identifier parsing for locale-aware segmentation |
 | Rust `cc` build helper | 1.11.1 | Compiles the pinned Hunspell C++ source |
 
 Hunspell is included as a Git submodule at the immutable upstream commit `c5f98152a274e25b5107101104bef632b83a0cc9`. The submodule must be checked out recursively before building.
@@ -29,8 +30,9 @@ The current Rust library provides:
 - `SpellChecker::open(aff_path, dic_path)`: open a local Hunspell pair after the pack manager has verified its integrity and licence status.
 - `SpellChecker::check_word(word)`: check a single UTF-8 word.
 - `SpellChecker::suggest(word)`: return a bounded list of suggestions.
-- `SpellChecker::check_text(text)`: segment text locally, check each token and return misspellings with UTF-8 byte offsets.
-- `segment_words(text)`: ICU4X automatic word segmentation with compiled complex-script data.
+- `SpellChecker::check_text(text)`: use invariant segmentation when a document language is not yet known.
+- `SpellChecker::check_text_for_locale(locale, text)`: use the document's BCP 47 language tag, ICU4X segmentation and local Hunspell spelling rules.
+- `segment_words(text)` and `segment_words_for_locale(text, locale)`: ICU4X word segmentation with compiled complex-script data, with an optional language hint.
 
 The current input limits are deliberate safety bounds: 200 KB per text input, 512 UTF-8 bytes per word, 8 MB per affix file, 60 MB per dictionary file, and at most ten suggestions returned to a caller.
 
@@ -78,7 +80,7 @@ The `brightdesk-language-native` crate exposes the shared implementation through
 - `new NativeSpellChecker(affPath, dicPath)`: opens one installed UTF-8 language pack.
 - `checkWord(word)`: returns the local spelling result.
 - `suggest(word)`: returns spelling suggestions.
-- `checkText(text)`: returns spelling issues and UTF-8 byte offsets.
+- `checkText(locale, text)`: uses the document's BCP 47 language tag and returns spelling issues with UTF-8 byte offsets.
 
 This is the adapter source, not a packaged binary. It has not yet been compiled, loaded by Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
 
@@ -87,7 +89,8 @@ This is the adapter source, not a packaged binary. It has not yet been compiled,
 The new language-engine crate contains tests for:
 
 - Latin segmentation and token offsets.
-- Japanese and Thai complex-script segmentation.
+- Japanese and Thai complex-script segmentation with and without a locale hint.
+- BCP 47 locale validation and rejection of unsupported legacy underscore separators.
 - Bounded text input.
 - Loading a small synthetic UTF-8 Hunspell dictionary.
 - Inflection, accented words, misspelling detection and suggestions.
