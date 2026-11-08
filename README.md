@@ -44,6 +44,7 @@ Requirements: Rust 1.88 or later, Cargo, a C++14-capable compiler and platform b
 
 ```sh
 git submodule update --init --recursive
+node --test tests/hunspell-upstream-build.test.js
 cargo fmt --all -- --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
