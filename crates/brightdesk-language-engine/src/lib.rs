@@ -276,10 +276,8 @@ pub fn segment_words_for_locale(
     }
     let locale = LanguageIdentifier::try_from_str(locale)
         .map_err(|_| EngineError::InvalidLocale)?;
-    let options = WordBreakOptions {
-        content_locale: Some(&locale),
-        ..WordBreakOptions::default()
-    };
+    let mut options = WordBreakOptions::default();
+    options.content_locale = Some(&locale);
     let segmenter = WordSegmenter::try_new_auto(options).map_err(|_| {
         EngineError::NativeFailure("ICU4X could not create a locale-aware word segmenter.")
     })?;
