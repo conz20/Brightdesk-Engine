@@ -42,4 +42,5 @@ test('Brightdesk compiles the complete Hunspell 1.7.6 C++14 library source set',
   assert.ok(sourceBlock, 'build script must declare its explicit Hunspell source list');
   const sources = [...sourceBlock[1].matchAll(/"([a-z]+\.cxx)"/g)].map(match => match[1]);
   assert.deepEqual(sources, EXPECTED_SOURCES);
+  assert.match(buildScript, /\.compile\("brightdesk_hunspell_1_7_6"\);/);
 });
