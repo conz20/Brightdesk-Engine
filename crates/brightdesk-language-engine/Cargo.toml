@@ -1,0 +1,21 @@
+[package]
+name = "brightdesk-language-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Shared offline spelling and Unicode word-segmentation engine for Brightdesk"
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+icu_segmenter = { version = "=2.4.0", default-features = false, features = ["auto", "compiled_data", "lstm"] }
+icu_locale_core = { version = "=2.4.0", default-features = false, features = ["alloc"] }
+
+[build-dependencies]
+cc = "=1.11.1"
+
+[lints]
+workspace = true

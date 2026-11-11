@@ -1,42 +1,70 @@
 # Brightdesk Engine
 
-Shared native and performance foundations for the Brightdesk product family.
+Shared native and language-processing foundations for the private Brightdesk ecosystem.
 
-> **Status:** Bootstrap repository — implementation not yet present.
+## Current implementation
 
-## Purpose
+- `brightdesk-engine-core`: Rust resource-path safety primitives with regression tests.
+- `brightdesk-language-engine`: local Hunspell 1.7.6 spelling checks and suggestions, plus ICU4X 2.4.0 locale-aware Unicode word segmentation.
+- `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
+- `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
-Brightdesk Engine is intended to hold reusable native capabilities that genuinely benefit multiple products. Rust remains a first-class implementation language. Node.js 24.22.2 and Node-API are supported integration targets where a native boundary is justified.
+The language engine is being added on the existing draft pull request. Its test fixtures are synthetic and are not customer language packs.
 
-## Current status
+## Production status
 
-The verified repository currently contains only this README. No Rust workspace, Cargo manifest, Node-API package, source modules, tests or published engine interface has been confirmed. The repository is therefore not yet an operational shared engine.
+**Production approval: NOT GRANTED.**
 
-## Planned responsibilities
+The Rust engine, Node-API adapter and regression test fixtures have been added, but the build has not yet been compiled or run in the required environment. A reproducible Cargo lockfile, cross-platform native builds, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
 
-- Shared native primitives with clear ownership and versioned interfaces.
-- Node-API bindings for selected performance-sensitive operations.
-- Safe input validation, bounded resource use and explicit error mapping.
-- Cross-platform build configuration for Windows, macOS and Linux.
-- Compatibility tests for every language binding and consuming product.
+Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
-## Boundaries
+## Ecosystem scope
 
-- Product-specific behaviour stays in its product repository.
-- AI models, prompts, agents and orchestration stay in private Brightdesk-AI.
-- Do not move or replace existing Rust code from product repositories until equivalence tests and migration reviews pass.
-- Do not introduce a Rust dependency where a simple existing implementation is sufficient.
+This repository owns shared low-level Rust capabilities and versioned native interfaces. Product-specific UI and AI orchestration remain outside this repository.
 
-## Initial acceptance gate
+Exactly ten customer products consume shared Brightdesk capabilities:
 
-1. Agree the first shared API and its owner.
-2. Add Cargo workspace and Node.js package metadata without changing consumer behaviour.
-3. Add Rust unit tests and Node-API contract tests.
-4. Build and test on supported platforms using existing free infrastructure.
-5. Integrate one consumer behind a tested adapter before adding more consumers.
+- [Brightdesk Pages](https://github.com/conz20/Brightdesk-Pages)
+- [Brightdesk Sheets](https://github.com/conz20/Brightdesk-Sheets)
+- [Brightdesk Decks](https://github.com/conz20/Brightdesk-Decks)
+- [Brightdesk Notes](https://github.com/conz20/Brightdesk-Notes)
+- [Brightdesk Database](https://github.com/conz20/Brightdesk-Database)
+- [Brightdesk Forms](https://github.com/conz20/Brightdesk-Forms)
+- [Brightdesk Lists](https://github.com/conz20/Brightdesk-Lists)
+- [Brightdesk Planner](https://github.com/conz20/Brightdesk-Planner)
+- [Brightdesk To Do](https://github.com/conz20/Brightdesk-To-Do)
+- [Brightdesk Workspace](https://github.com/conz20/Brightdesk-Workspace)
+
+[Brightdesk-AI](https://github.com/conz20/Brightdesk-AI) remains separate engineering infrastructure. This repository must not depend on AI availability at runtime.
 
 ## Development
 
-Preserve existing language/toolchain choices in every consumer. Use Node.js 24.22.2 where the product already specifies it. Record exact Rust toolchain versions in the workspace once created.
+Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-capable compiler and platform build tools.
 
-No package, runtime feature or platform support should be described as available until source, tests and build evidence exist.
+```sh
+git submodule update --init --recursive
+node --test tests/hunspell-upstream-build.test.js
+cargo generate-lockfile
+cargo fmt --all -- --check
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --package brightdesk-language-native --release --locked
+```
+
+The private quality workflow runs on the self-hosted macOS ARM64 runner only; it also smoke-tests the compiled Node-API addon and retains the generated Cargo lockfile as a review artifact. Windows, macOS Intel and Linux builds still require separate verification. These commands are the required checks, not evidence that they have already passed. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for build notes, resource boundaries, licensing requirements and the production approval checklist.
+
+## Engineering requirements
+
+- Preserve existing implementations until shared-engine parity is demonstrated.
+- Use versioned interfaces and keep shared repositories independent of product repositories.
+- Keep all customer spelling checks local; no document text is sent to an external spelling service.
+- Permit customer internet access only for official Brightdesk product updates and approved Brightdesk language-pack delivery.
+- Keep installed dictionaries usable offline.
+- Do not distribute a dictionary unless its full redistribution terms and attribution are cleared.
+- Keep the repositories private and do not add paid services or build infrastructure without separate approval.
+- Do not merge integration changes, publish releases or tags automatically.
+
+## Licensing
+
+Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

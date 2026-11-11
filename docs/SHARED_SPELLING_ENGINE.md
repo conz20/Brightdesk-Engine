@@ -1,0 +1,120 @@
+# Brightdesk shared spelling engine
+
+**Implementation status: in progress. Production approval: not granted.**
+
+This document records the implementation contract for the shared spelling engine. It distinguishes source code that now exists from integrations and evidence that are still outstanding.
+
+## Source components
+
+The shared Rust workspace contains:
+
+- `brightdesk-engine-core`: platform-neutral resource-path validation.
+- `brightdesk-language-engine`: the local spelling and word-segmentation engine.
+- `brightdesk-language-native`: a Node-API wrapper exposing the shared Rust engine to Electron/Node.js.
+
+The language engine currently pins:
+
+| Component | Pinned version | Purpose |
+|---|---:|---|
+| Hunspell | 1.7.6 | Hunspell affix rules, spelling checks and suggestions |
+| ICU4X `icu_segmenter` | 2.4.0 | Unicode word segmentation and complex-script models |
+| ICU4X `icu_locale_core` | 2.4.0 | BCP 47 language identifier parsing for locale-aware segmentation |
+| Rust `cc` build helper | 1.11.1 | Compiles the pinned Hunspell C++ source |
+
+Hunspell is included as a Git submodule at the immutable upstream commit `15faca15532b34db3106d50f162e5edc2503d6d6`. The submodule must be checked out recursively before building.
+
+## Local engine interface
+
+The current Rust library provides:
+
+- `SpellChecker::open(aff_path, dic_path)`: open a local Hunspell pair after the pack manager has verified its integrity and licence status.
+- `SpellChecker::check_word(word)`: check a single UTF-8 word.
+- `SpellChecker::suggest(word)`: return a bounded list of suggestions.
+- `SpellChecker::check_text(text)`: use invariant segmentation when a document language is not yet known.
+- `SpellChecker::check_text_for_locale(locale, text)`: use the document's BCP 47 language tag, ICU4X segmentation and local Hunspell spelling rules.
+- `segment_words(text)` and `segment_words_for_locale(text, locale)`: ICU4X word segmentation with compiled complex-script data, with an optional language hint.
+
+The current input limits are deliberate safety bounds: 200 KB per text input, 512 UTF-8 bytes per word, 8 MB per affix file, 60 MB per dictionary file, and at most ten suggestions returned to a caller.
+
+Hunspell is invoked through a narrow C API. Each handle is owned by the Rust wrapper and access is serialised. Native handles are released through RAII. The library contains no network client, telemetry, updater, account, cloud spelling service or remote document processing.
+
+## Dictionary encoding
+
+The current engine accepts UTF-8 dictionaries only. It checks Hunspell's loaded dictionary encoding and rejects other encodings rather than silently producing incorrect spelling results.
+
+The official language-pack build pipeline must therefore convert a source dictionary to UTF-8 only where its source terms permit that transformation, retain the original files and notices as required, record the transformation, and run compatibility tests against the resulting pack. A dictionary that cannot be safely converted remains unavailable.
+
+## Resource and security boundary
+
+The engine rejects dictionary files that are not regular files, rejects symbolic-link files, enforces size and extension limits both from filesystem metadata and while streaming UTF-8 validation, canonicalises the paths, and requires both files to belong to the same directory.
+
+These checks are defence in depth, not a replacement for the language-pack installer. The installer must verify the full signed or otherwise authenticated Brightdesk manifest, SHA-256 hashes, pack identity, source revision, licence notices and extraction destination before exposing a dictionary to this library. Archive extraction must be symlink-safe and must enforce containment beneath the private Brightdesk resource directory.
+
+The engine intentionally does not download dictionaries. Online and hybrid delivery belongs to the official Brightdesk pack service. Offline spelling must continue using locally installed, verified resources.
+
+## Build
+
+Requirements:
+
+- Rust toolchain 1.99.1, pinned in `rust-toolchain.toml` (the crate's declared minimum remains Rust 1.88).
+- Cargo.
+- A C++14-capable compiler and platform build tools.
+- Initialised Hunspell submodule.
+
+From the repository root:
+
+```sh
+git submodule update --init --recursive
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+The private quality workflow is restricted to the self-hosted macOS ARM64 runner. It generates a Cargo lockfile, runs formatting, Rust tests and Clippy, builds the Node-API crate, then loads the compiled `.node` module and exercises its spelling, suggestion, locale and UTF-8 offset operations against the synthetic fixture. The generated lockfile is uploaded as a short-lived review artifact; it must still be reviewed and committed to this branch. No workflow execution has yet been recorded for the current branch head. Windows, macOS Intel and Linux builds remain separate outstanding gates.
+
+## Node-API adapter
+
+The `brightdesk-language-native` crate exposes the shared implementation through Node-API (N-API 8):
+
+- `engineInfo()`: reports the pinned engine versions and that the engine processes data locally without network access.
+- `new NativeSpellChecker(affPath, dicPath)`: opens one installed UTF-8 language pack.
+- `checkWord(word)`: returns the local spelling result.
+- `suggest(word)`: returns spelling suggestions.
+- `checkText(locale, text)`: uses the document's BCP 47 language tag and returns spelling issues with UTF-8 byte offsets.
+
+This is the adapter source, not a packaged binary. It has not yet been compiled, loaded by Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
+
+## Tests currently authored
+
+The new language-engine crate contains tests for:
+
+- Latin segmentation and token offsets.
+- Japanese and Thai complex-script segmentation with and without a locale hint.
+- BCP 47 locale validation and rejection of unsupported legacy underscore separators.
+- Bounded text input.
+- Loading a small synthetic UTF-8 Hunspell dictionary.
+- Inflection, accented words, misspelling detection and suggestions.
+- Spelling issue offsets after multi-byte UTF-8 text.
+
+The synthetic dictionary is a test fixture, not a customer language pack. The Rust tests and the Node-API smoke tests have been authored but have not yet been compiled or executed. No real dictionary has been engine-qualified by this change.
+
+## Licensing
+
+The pinned Hunspell source carries its upstream tri-license notice (MPL 1.1, GPL 2.0 or later, or LGPL 2.1 or later). The MPL 1.1 distribution route is the option being evaluated for Brightdesk, subject to legal review. The source notices and the complete applicable licence text must remain available to recipients. Distribution must also meet any source-code availability and notice obligations for the covered Hunspell files.
+
+No legal clearance is claimed here. The final release process must include the exact Hunspell source revision, its licence text, copyright notices, modifications (if any), and the source-access method. The engine cannot be released until that review is completed.
+
+## Production approval gates still outstanding
+
+1. Generate and commit a reproducible `Cargo.lock` using the required Rust toolchain.
+2. Compile and test the engine with the pinned upstream Hunspell source on Windows, macOS (Intel and Apple Silicon) and Linux.
+3. Run the actual synthetic fixture tests and security tests on all supported targets.
+4. Qualify each candidate dictionary using its exact source files, locale, encoding, licence and attribution evidence.
+5. Build only legally cleared language packs; verify manifests and every asset hash.
+6. Implement official Brightdesk-only catalogue and pack delivery, with atomic installation and offline fallback.
+7. Add the versioned Node-API boundary and wire the same shared engine into all ten products.
+8. Run integration, regression, security, accessibility and offline/online/hybrid tests for the complete product set.
+9. Verify installer inclusion and native loading on all three operating systems.
+10. Complete legal review and record release evidence against the exact commit.
+
+A repository commit, a workflow definition, a queued job, a successful test of a synthetic fixture, or a visible catalogue entry is not production approval. The engine remains unapproved until the full set of gates is evidenced.
