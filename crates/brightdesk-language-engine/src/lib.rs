@@ -280,7 +280,7 @@ pub fn segment_words_for_locale(text: &str, locale: &str) -> Result<Vec<WordToke
     let segmenter = WordSegmenter::try_new_auto(options).map_err(|_| {
         EngineError::NativeFailure("ICU4X could not create a locale-aware word segmenter.")
     })?;
-    word_tokens(text, segmenter.segment_str(text))
+    word_tokens(text, segmenter.as_borrowed().segment_str(text))
 }
 
 fn validate_utf8_reader(
