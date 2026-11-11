@@ -49,6 +49,9 @@ fn main() {
     }
 
     println!("cargo:rerun-if-changed={}", required_header.display());
-    println!("cargo:rerun-if-changed={}", hunspell_root.join("license.hunspell").display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        hunspell_root.join("license.hunspell").display()
+    );
     build.compile("brightdesk_hunspell_1_7_6");
 }

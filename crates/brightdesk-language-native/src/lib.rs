@@ -65,7 +65,9 @@ impl NativeSpellChecker {
             .map(|issue| {
                 Ok(SpellingIssue {
                     start: u32::try_from(issue.start).map_err(|_| {
-                        napi::Error::from_reason("Spelling issue start offset exceeds the API limit.")
+                        napi::Error::from_reason(
+                            "Spelling issue start offset exceeds the API limit.",
+                        )
                     })?,
                     end: u32::try_from(issue.end).map_err(|_| {
                         napi::Error::from_reason("Spelling issue end offset exceeds the API limit.")

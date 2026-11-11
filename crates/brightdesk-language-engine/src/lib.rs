@@ -124,9 +124,7 @@ mod hunspell_ffi {
                     EngineError::NativeFailure("Hunspell returned an invalid encoding name.")
                 })?;
 
-            if !encoding.eq_ignore_ascii_case("UTF-8")
-                && !encoding.eq_ignore_ascii_case("UTF8")
-            {
+            if !encoding.eq_ignore_ascii_case("UTF-8") && !encoding.eq_ignore_ascii_case("UTF8") {
                 return Err(EngineError::UnsupportedDictionaryEncoding(
                     encoding.to_owned(),
                 ));
@@ -180,9 +178,7 @@ mod hunspell_ffi {
                         .to_str()
                         .map(str::to_owned)
                         .map_err(|_| {
-                            EngineError::NativeFailure(
-                                "Hunspell returned a non-UTF-8 suggestion.",
-                            )
+                            EngineError::NativeFailure("Hunspell returned a non-UTF-8 suggestion.")
                         })
                 })
                 .collect::<Result<Vec<_>, _>>();
@@ -273,15 +269,12 @@ pub fn segment_words(text: &str) -> Result<Vec<WordToken>, EngineError> {
 
 /// Segments text using its BCP 47 language tag to improve locale-aware
 /// word-boundary selection. Complex-script compiled models remain enabled.
-pub fn segment_words_for_locale(
-    text: &str,
-    locale: &str,
-) -> Result<Vec<WordToken>, EngineError> {
+pub fn segment_words_for_locale(text: &str, locale: &str) -> Result<Vec<WordToken>, EngineError> {
     if text.len() > MAX_TEXT_BYTES {
         return Err(EngineError::InputTooLong("Text"));
     }
-    let locale = LanguageIdentifier::try_from_str(locale)
-        .map_err(|_| EngineError::InvalidLocale)?;
+    let locale =
+        LanguageIdentifier::try_from_str(locale).map_err(|_| EngineError::InvalidLocale)?;
     let mut options = WordBreakOptions::default();
     options.content_locale = Some(&locale);
     let segmenter = WordSegmenter::try_new_auto(options).map_err(|_| {
@@ -359,7 +352,8 @@ fn validate_dictionary_file(
     expected_extension: &str,
     max_bytes: u64,
 ) -> Result<PathBuf, EngineError> {
-    let metadata = fs::symlink_metadata(path).map_err(|error| EngineError::Io(error.to_string()))?;
+    let metadata =
+        fs::symlink_metadata(path).map_err(|error| EngineError::Io(error.to_string()))?;
     if !metadata.file_type().is_file() {
         return Err(EngineError::InvalidPath(
             "Dictionary files must be regular files, not directories or symbolic links.",
@@ -379,7 +373,11 @@ fn validate_dictionary_file(
     let file_kind = match expected_extension {
         "aff" => "affix",
         "dic" => "dictionary",
-        _ => return Err(EngineError::InvalidPath("Dictionary file extension is unsupported.")),
+        _ => {
+            return Err(EngineError::InvalidPath(
+                "Dictionary file extension is unsupported.",
+            ))
+        }
     };
     validate_utf8_dictionary_file(&canonical, file_kind, max_bytes)?;
     Ok(canonical)
@@ -422,7 +420,10 @@ impl SpellChecker {
         if word.is_empty() || word.chars().any(char::is_whitespace) {
             return Err(EngineError::InvalidText);
         }
-        let handle = self.handle.lock().map_err(|_| EngineError::PoisonedHandle)?;
+        let handle = self
+            .handle
+            .lock()
+            .map_err(|_| EngineError::PoisonedHandle)?;
         handle.spell_word(word)
     }
 
@@ -434,7 +435,10 @@ impl SpellChecker {
         if word.is_empty() || word.chars().any(char::is_whitespace) {
             return Err(EngineError::InvalidText);
         }
-        let handle = self.handle.lock().map_err(|_| EngineError::PoisonedHandle)?;
+        let handle = self
+            .handle
+            .lock()
+            .map_err(|_| EngineError::PoisonedHandle)?;
         handle.suggest(word)
     }
 
@@ -475,8 +479,7 @@ impl SpellChecker {
 mod tests {
     use super::{
         segment_words, segment_words_for_locale, validate_dictionary_file, validate_utf8_reader,
-        EngineError,
-        SpellChecker, MAX_AFFIX_BYTES, MAX_DICTIONARY_BYTES, MAX_TEXT_BYTES,
+        EngineError, SpellChecker, MAX_AFFIX_BYTES, MAX_DICTIONARY_BYTES, MAX_TEXT_BYTES,
     };
     use std::fs;
     use std::io::Cursor;
@@ -502,8 +505,14 @@ mod tests {
     fn segments_japanese_and_thai_with_compiled_icu_data() {
         let japanese = segment_words("こんにちは世界").expect("segment Japanese");
         let thai = segment_words("ทุกสองสัปดาห์").expect("segment Thai");
-        assert!(japanese.len() >= 2, "Japanese text should be split into word-like spans");
-        assert!(thai.len() >= 2, "Thai text should be split into word-like spans");
+        assert!(
+            japanese.len() >= 2,
+            "Japanese text should be split into word-like spans"
+        );
+        assert!(
+            thai.len() >= 2,
+            "Thai text should be split into word-like spans"
+        );
     }
 
     #[test]
@@ -538,7 +547,10 @@ mod tests {
         assert!(checker.check_word("hellos").expect("check inflected hello"));
         assert!(checker.check_word("café").expect("check accented word"));
         assert!(!checker.check_word("wurld").expect("check misspelling"));
-        assert!(!checker.suggest("wurld").expect("get suggestions").is_empty());
+        assert!(!checker
+            .suggest("wurld")
+            .expect("get suggestions")
+            .is_empty());
     }
 
     #[test]
@@ -639,5 +651,4 @@ mod tests {
             Err(EngineError::InvalidDictionaryEncoding("dictionary"))
         ));
     }
-
 }

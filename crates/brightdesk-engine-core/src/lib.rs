@@ -31,7 +31,9 @@ impl fmt::Display for ResourcePathError {
             Self::EmptySegment => "resource path must not contain empty segments",
             Self::DotSegment => "resource path must not contain '.' or '..' segments",
             Self::SegmentTooLong => "resource path segment exceeds the 255-byte limit",
-            Self::InvalidCharacter => "resource path contains a character not portable across supported platforms",
+            Self::InvalidCharacter => {
+                "resource path contains a character not portable across supported platforms"
+            }
             Self::TrailingDotOrSpace => "resource path segments must not end with a dot or space",
             Self::ReservedDeviceName => "resource path contains a reserved Windows device name",
         };
@@ -51,11 +53,22 @@ fn is_reserved_windows_device_name(segment: &str) -> bool {
 
     matches!(
         stem.as_str(),
-        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
-            | "COM¹" | "COM²" | "COM³" | "LPT¹" | "LPT²" | "LPT³"
-    ) || ["COM", "LPT"].iter().any(|prefix| {
-        (1..=9).any(|number| stem == format!("{prefix}{number}"))
-    })
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "CONIN$"
+            | "CONOUT$"
+            | "CLOCK$"
+            | "COM¹"
+            | "COM²"
+            | "COM³"
+            | "LPT¹"
+            | "LPT²"
+            | "LPT³"
+    ) || ["COM", "LPT"]
+        .iter()
+        .any(|prefix| (1..=9).any(|number| stem == format!("{prefix}{number}")))
 }
 
 /// Validates a portable, relative file path from a Brightdesk resource manifest.
