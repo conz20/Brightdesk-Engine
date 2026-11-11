@@ -65,8 +65,10 @@ jobs:
           test "$(git -C vendor/hunspell rev-parse HEAD)" = "15faca15532b34db3106d50f162e5edc2503d6d6"
           node --test tests/hunspell-upstream-build.test.js
 
-      - name: Generate dependency lockfile for review
-        run: cargo generate-lockfile
+      - name: Verify committed dependency lockfile
+        run: |
+          test -s Cargo.lock
+          git ls-files --error-unmatch Cargo.lock >/dev/null
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check
@@ -85,10 +87,3 @@ jobs:
           cp target/release/libbrightdesk_language_native.dylib target/release/brightdesk_language_native.node
           BRIGHTDESK_NATIVE_MODULE="$PWD/target/release/brightdesk_language_native.node" node --test tests/native-addon-smoke.test.js
 
-      - name: Preserve generated Cargo lockfile for review
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: brightdesk-engine-cargo-lock-${{ github.sha }}
-          path: Cargo.lock
-          if-no-files-found: error
-          retention-days: 14
