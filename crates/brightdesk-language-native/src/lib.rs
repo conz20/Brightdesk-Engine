@@ -16,6 +16,7 @@ fn to_napi_error(error: EngineError) -> napi::Error {
 pub struct LanguageEngineInfo {
     pub name: String,
     pub hunspell_version: String,
+    #[napi(js_name = "icu4xVersion")]
     pub icu4x_version: String,
     pub network_access: bool,
     pub local_processing: bool,
