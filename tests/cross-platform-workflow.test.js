@@ -44,3 +44,7 @@ test('each cross-platform runner tests the native addon with the real pinned dic
   assert.ok(section.includes('node scripts/run-native-addon-tests.js'));
   assert.ok(section.includes('node --test tests/native-addon-platform.test.js'));
 });
+
+test('a newer commit does not cancel an active cross-platform native test matrix', () => {
+  assert.ok(workflow.includes('  cancel-in-progress: false'));
+});
