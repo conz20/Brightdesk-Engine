@@ -1,0 +1,10 @@
+[package]
+name = "brightdesk-audio-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Platform-neutral PCM audio data types and validation for Brightdesk products."
+
+[lints]
+workspace = true

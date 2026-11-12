@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/brightdesk-audio-core",
     "crates/brightdesk-engine-core",
     "crates/brightdesk-language-engine",
     "crates/brightdesk-language-native",
