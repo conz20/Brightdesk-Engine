@@ -38,3 +38,11 @@ test('rejects unsupported operating systems instead of constructing a guessed No
     /unsupported.*platform/i
   );
 });
+
+test('rejects inherited object property names as unsupported platform identifiers', () => {
+  assert.throws(() => nativeLibraryFileName('toString'), /unsupported.*platform/i);
+  assert.throws(
+    () => nativeModulePath('constructor', '/workspace/target/release'),
+    /unsupported.*platform/i
+  );
+});
