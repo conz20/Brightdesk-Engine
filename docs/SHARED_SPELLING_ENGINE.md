@@ -70,7 +70,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The private quality workflow is restricted to the self-hosted macOS ARM64 runner. It generates a Cargo lockfile, runs formatting, Rust tests and Clippy, builds the Node-API crate, then loads the compiled `.node` module and exercises its spelling, suggestion, locale and UTF-8 offset operations against the synthetic fixture. The generated lockfile is uploaded as a short-lived review artifact; it must still be reviewed and committed to this branch. No workflow execution has yet been recorded for the current branch head. Windows, macOS Intel and Linux builds remain separate outstanding gates.
+The private quality workflow is restricted to the self-hosted macOS ARM64 runner. It verifies the committed Cargo.lock, runs formatting, Rust tests and Clippy, builds the Node-API crate, then loads the compiled `.node` module and exercises its spelling, suggestion, locale and UTF-8 offset operations against synthetic fixtures. It also loads the exact pinned English (Australia) Hunspell files into the native addon and tests Australian spellings, common US alternatives, inflections and locale-aware text checking. Run [#43206372191](https://github.com/conz20/Brightdesk-Engine/actions/runs/43206372191) passed on exact PR head `33bf6eec45bd01b2afc94c1429d637d6ac4d1313`. This evidence is limited to private macOS ARM64; Windows, macOS Intel and Linux builds remain separate outstanding gates.
 
 ## Node-API adapter
 
@@ -82,7 +82,7 @@ The `brightdesk-language-native` crate exposes the shared implementation through
 - `suggest(word)`: returns spelling suggestions.
 - `checkText(locale, text)`: uses the document's BCP 47 language tag and returns spelling issues with UTF-8 byte offsets.
 
-This is the adapter source, not a packaged binary. It has not yet been compiled, loaded by Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
+This is the adapter source, not a packaged binary. It has been compiled and loaded by Node.js in the private macOS ARM64 quality workflow. It has not yet been packaged into Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
 
 ## Tests currently authored
 
@@ -96,7 +96,7 @@ The new language-engine crate contains tests for:
 - Inflection, accented words, misspelling detection and suggestions.
 - Spelling issue offsets after multi-byte UTF-8 text.
 
-The synthetic dictionary is a test fixture, not a customer language pack. The Rust tests and the Node-API smoke tests have been authored but have not yet been compiled or executed. No real dictionary has been engine-qualified by this change.
+The synthetic dictionary is a test fixture, not a customer language pack. The Rust tests and Node-API smoke tests passed on the private macOS ARM64 runner. A separate native-addon test also passed with the real English (Australia) dictionary from `wooorm/dictionaries` commit `8cfea406b505e4d7df52d5a19bce525df98c54ab`, after verifying the exact affix and word-list Git blob IDs. It checks Australian roots and inflections, rejects common US alternatives, and exercises locale-aware `checkText('en-AU', ...)`. This is a one-platform compatibility result only: it is not legal clearance, Windows/macOS Intel/Linux qualification, product integration, or customer release approval.
 
 ## Licensing
 
@@ -109,7 +109,7 @@ No legal clearance is claimed here. The final release process must include the e
 1. Generate and commit a reproducible `Cargo.lock` using the required Rust toolchain.
 2. Compile and test the engine with the pinned upstream Hunspell source on Windows, macOS (Intel and Apple Silicon) and Linux.
 3. Run the actual synthetic fixture tests and security tests on all supported targets.
-4. Qualify each candidate dictionary using its exact source files, locale, encoding, licence and attribution evidence.
+4. Extend real-dictionary compatibility testing to Windows, macOS Intel and Linux; qualify each candidate using its exact source files, locale, encoding, licence and attribution evidence.
 5. Build only legally cleared language packs; verify manifests and every asset hash.
 6. Implement official Brightdesk-only catalogue and pack delivery, with atomic installation and offline fallback.
 7. Add the versioned Node-API boundary and wire the same shared engine into all ten products.
@@ -117,4 +117,4 @@ No legal clearance is claimed here. The final release process must include the e
 9. Verify installer inclusion and native loading on all three operating systems.
 10. Complete legal review and record release evidence against the exact commit.
 
-A repository commit, a workflow definition, a queued job, a successful test of a synthetic fixture, or a visible catalogue entry is not production approval. The engine remains unapproved until the full set of gates is evidenced.
+A repository commit, a workflow definition, a successful test on one platform, a successful test of a synthetic fixture, or a visible catalogue entry is not production approval. The engine remains unapproved until the full set of gates is evidenced.
