@@ -95,6 +95,6 @@ async function main() {
 }
 
 main().catch(error => {
-  process.stderr.write((error.message || 'Pinned English (Australia) source retrieval failed.') + '\\n');
+  process.stderr.write((error.message || 'Pinned English (Australia) source retrieval failed.') + '\n');
   process.exitCode = 1;
 });
