@@ -31,3 +31,10 @@ test('maps Linux native library to the Node addon filename', () => {
 test('rejects unsupported operating systems instead of guessing', () => {
   assert.throws(() => nativeLibraryFileName('freebsd'), /unsupported.*platform/i);
 });
+
+test('rejects unsupported operating systems instead of constructing a guessed Node addon path', () => {
+  assert.throws(
+    () => nativeModulePath('freebsd', '/workspace/target/release'),
+    /unsupported.*platform/i
+  );
+});
