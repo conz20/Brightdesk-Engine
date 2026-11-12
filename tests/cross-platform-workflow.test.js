@@ -18,9 +18,8 @@ const crossPlatformWorkflow = fs.readFileSync(
 test('routine quality checks stay on the available private Mac runner', () => {
   assert.ok(qualityWorkflow.includes('runs-on: [self-hosted, macOS, ARM64]'));
   assert.ok(qualityWorkflow.includes('  macos-arm64:'));
-  assert.ok(!qualityWorkflow.includes('  native-cross-platform:'));
-  assert.ok(!qualityWorkflow.includes('runner: ["self-hosted", "Windows", "X64"]'));
-  assert.ok(!qualityWorkflow.includes('runner: ["self-hosted", "Linux", "X64"]'));
+  assert.ok(!qualityWorkflow.includes('  windows-x64:'));
+  assert.ok(!qualityWorkflow.includes('  linux-x64:'));
 });
 
 test('Windows and Linux qualification is manual, not a required pull-request job', () => {
@@ -29,35 +28,39 @@ test('Windows and Linux qualification is manual, not a required pull-request job
   assert.ok(!crossPlatformWorkflow.includes('  push:'));
 });
 
-test('manual qualification targets the correct private Windows and Linux runners', () => {
-  assert.ok(crossPlatformWorkflow.includes('platform: Windows'));
-  assert.ok(crossPlatformWorkflow.includes('runner: ["self-hosted", "Windows", "X64"]'));
-  assert.ok(crossPlatformWorkflow.includes('platform: Linux'));
-  assert.ok(crossPlatformWorkflow.includes('runner: ["self-hosted", "Linux", "X64"]'));
-});
-
-test('both platform qualification jobs run the full native engine test sequence', () => {
-  assert.ok(crossPlatformWorkflow.includes('node scripts/verify-build-prerequisites.js'));
-  assert.ok(crossPlatformWorkflow.includes('node scripts/fetch-pinned-en-au-dictionary.js'));
-  assert.ok(crossPlatformWorkflow.includes('cargo fmt --all -- --check'));
-  assert.ok(crossPlatformWorkflow.includes('cargo test --workspace --locked'));
-  assert.ok(crossPlatformWorkflow.includes('cargo clippy --workspace --all-targets --locked -- -D warnings'));
-  assert.ok(crossPlatformWorkflow.includes('cargo build --package brightdesk-language-native --release --locked'));
-  assert.ok(crossPlatformWorkflow.includes('node scripts/run-native-addon-tests.js'));
-});
-
-test('normal PR quality runs can replace stale queued runs', () => {
-  assert.ok(qualityWorkflow.includes('  cancel-in-progress: true'));
-});
-
-test('manual qualification defaults to Linux and lets the operator choose one platform', () => {
+test('manual qualification defaults to Linux and offers one or both platforms', () => {
   assert.ok(crossPlatformWorkflow.includes('default: linux'));
   assert.ok(crossPlatformWorkflow.includes('- linux'));
   assert.ok(crossPlatformWorkflow.includes('- windows'));
   assert.ok(crossPlatformWorkflow.includes('- both'));
-  assert.ok(crossPlatformWorkflow.includes('inputs.platform == matrix.target'));
 });
 
-test('manual qualification still supports running both native platforms together', () => {
-  assert.ok(crossPlatformWorkflow.includes("inputs.platform == 'both'"));
+test('Linux qualification is queued only for Linux or both selections', () => {
+  assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}"));
+  assert.ok(crossPlatformWorkflow.includes('  linux-x64:'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: ["self-hosted", "Linux", "X64"]'));
+});
+
+test('Windows qualification is queued only for Windows or both selections', () => {
+  assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}"));
+  assert.ok(crossPlatformWorkflow.includes('  windows-x64:'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: ["self-hosted", "Windows", "X64"]'));
+});
+
+test('both OS jobs run the full native engine test sequence', () => {
+  for (const command of [
+    'node scripts/verify-build-prerequisites.js',
+    'node scripts/fetch-pinned-en-au-dictionary.js',
+    'cargo fmt --all -- --check',
+    'cargo test --workspace --locked',
+    'cargo clippy --workspace --all-targets --locked -- -D warnings',
+    'cargo build --package brightdesk-language-native --release --locked',
+    'node scripts/run-native-addon-tests.js',
+  ]) {
+    assert.equal(crossPlatformWorkflow.split(command).length - 1, 2, command + ' must run on both OS jobs');
+  }
+});
+
+test('normal PR quality runs can replace stale queued runs', () => {
+  assert.ok(qualityWorkflow.includes('  cancel-in-progress: true'));
 });
