@@ -65,6 +65,24 @@ jobs:
           test "$(git -C vendor/hunspell rev-parse HEAD)" = "15faca15532b34db3106d50f162e5edc2503d6d6"
           node --test tests/hunspell-upstream-build.test.js
 
+
+      - name: Fetch pinned English (Australia) dictionary for engine compatibility tests
+        run: |
+          set -euo pipefail
+          source_revision=8cfea406b505e4d7df52d5a19bce525df98c54ab
+          source_dir="$RUNNER_TEMP/brightdesk-en-au-dictionary"
+          git init "$source_dir"
+          git -C "$source_dir" remote add origin https://github.com/wooorm/dictionaries.git
+          git -C "$source_dir" fetch --depth=1 --filter=blob:none origin "$source_revision"
+          test "$(git -C "$source_dir" rev-parse FETCH_HEAD)" = "$source_revision"
+          mkdir -p "$source_dir/pack"
+          test "$(git -C "$source_dir" rev-parse FETCH_HEAD:dictionaries/en-AU/index.aff)" = "9e7cb1e2f1c2cc3faff5a7ae2d5c041091017bdb"
+          test "$(git -C "$source_dir" rev-parse FETCH_HEAD:dictionaries/en-AU/index.dic)" = "c7e8ccb71535d1c854ee0ba71cf27cfc93ac48ba"
+          git -C "$source_dir" show FETCH_HEAD:dictionaries/en-AU/index.aff > "$source_dir/pack/index.aff"
+          git -C "$source_dir" show FETCH_HEAD:dictionaries/en-AU/index.dic > "$source_dir/pack/index.dic"
+          test -s "$source_dir/pack/index.aff"
+          test -s "$source_dir/pack/index.dic"
+
       - name: Verify committed dependency lockfile
         run: |
           test -s Cargo.lock
@@ -82,8 +100,14 @@ jobs:
       - name: Build the Node-API library
         run: cargo build --package brightdesk-language-native --release --locked
 
-      - name: Smoke-test the compiled Node-API library
+      - name: Smoke-test the compiled Node-API library with synthetic fixtures
         run: |
           cp target/release/libbrightdesk_language_native.dylib target/release/brightdesk_language_native.node
           BRIGHTDESK_NATIVE_MODULE="$PWD/target/release/brightdesk_language_native.node" node --test tests/native-addon-smoke.test.js
+
+      - name: Verify real English (Australia) dictionary with native Hunspell and ICU4X
+        run: |
+          BRIGHTDESK_NATIVE_MODULE="$PWD/target/release/brightdesk_language_native.node" \
+          BRIGHTDESK_EN_AU_DICTIONARY_DIR="$RUNNER_TEMP/brightdesk-en-au-dictionary/pack" \
+            node --test tests/native-addon-en-au-compatibility.test.js
 
