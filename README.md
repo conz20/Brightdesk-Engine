@@ -52,7 +52,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --package brightdesk-language-native --release --locked
 ```
 
-The private quality workflow runs on the self-hosted macOS ARM64 runner only. Run [#43206372191](https://github.com/conz20/Brightdesk-Engine/actions/runs/43206372191) passed on PR head `33bf6eec45bd01b2afc94c1429d637d6ac4d1313`, including source-pin checks, Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real en-AU dictionary test. Windows, macOS Intel and Linux still require separate verification. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for resource boundaries, licensing requirements and the remaining production approval gates.
+The private quality workflow currently runs on the self-hosted macOS ARM64 runner only. Latest portable workflow [#43210060539](https://github.com/conz20/Brightdesk-Engine/actions/runs/43210060539) passed on PR head `0e760f5600f2de5c9ba276204ad654d2e668a813`. It verified the platform-independent fetch and addon test scripts, OS-specific path mapping, Rust formatting/tests/Clippy, native Node-API build, synthetic addon tests and the real en-AU dictionary test on macOS ARM64. The scripts now support Windows/macOS/Linux path and library naming, but actual Windows, macOS Intel and Linux native builds and runtime loads remain unverified. The workflow does not add GitHub-hosted or paid runners. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for the exact test commands and remaining production approval gates.
 
 ## Engineering requirements
 
