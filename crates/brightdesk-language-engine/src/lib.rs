@@ -666,7 +666,7 @@ mod tests {
         let canonical_aff_path =
             fs::canonicalize(&aff_path).expect("canonicalise Unicode Windows dictionary path");
         assert!(
-            canonical_aff_path.to_string_lossy().starts_with(r"\\?\\"),
+            canonical_aff_path.to_string_lossy().starts_with(r"\\?\"),
             "Windows canonical paths should retain the extended-length prefix for Hunspell's UTF-8 path opener"
         );
 
