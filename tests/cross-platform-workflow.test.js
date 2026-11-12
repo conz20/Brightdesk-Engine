@@ -59,6 +59,14 @@ test('manual qualification allows selecting Linux without queueing Windows', () 
   assert.ok(crossPlatformWorkflow.includes('inputs.platform == matrix.target'));
 });
 
+test('manual qualification defaults to Linux and lets the operator choose one platform', () => {
+  assert.ok(crossPlatformWorkflow.includes('default: linux'));
+  assert.ok(crossPlatformWorkflow.includes('- linux'));
+  assert.ok(crossPlatformWorkflow.includes('- windows'));
+  assert.ok(crossPlatformWorkflow.includes('- both'));
+  assert.ok(crossPlatformWorkflow.includes('inputs.platform == matrix.target'));
+});
+
 test('manual qualification still supports running both native platforms together', () => {
   assert.ok(crossPlatformWorkflow.includes("inputs.platform == 'both'"));
 });

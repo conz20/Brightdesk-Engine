@@ -52,7 +52,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --package brightdesk-language-native --release --locked
 ```
 
-The standard quality workflow runs automatically on the private self-hosted macOS ARM64 runner. It checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual workflow (`language-engine-cross-platform.yml`), with the full native build and dictionary tests ready for when Engine-specific self-hosted machines are registered. Runner labels used by Brightdesk Suite are not shared across personal repositories. No GitHub-hosted or paid runners are configured. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for verification commands and production approval gates.
+The standard quality workflow runs automatically on the private self-hosted macOS ARM64 runner. It checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. See [Self-hosted runner setup from an Apple silicon Mac](docs/SELF_HOSTED_RUNNERS_MAC_UTM.md) for the free UTM emulation route and registration steps. No GitHub-hosted or paid runners are configured.
 
 ## Engineering requirements
 

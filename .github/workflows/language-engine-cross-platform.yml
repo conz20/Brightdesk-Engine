@@ -2,6 +2,16 @@ name: Brightdesk shared language engine — manual Windows/Linux qualification
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Which self-hosted x64 runner is available?
+        required: true
+        type: choice
+        default: linux
+        options:
+          - linux
+          - windows
+          - both
 
 permissions:
   contents: read
@@ -12,14 +22,17 @@ concurrency:
 
 jobs:
   native-cross-platform:
+    if: ${{ inputs.platform == 'both' || inputs.platform == matrix.target }}
     name: Native engine qualification on private ${{ matrix.platform }} x64
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: Windows
+            target: windows
             runner: ["self-hosted", "Windows", "X64"]
           - platform: Linux
+            target: linux
             runner: ["self-hosted", "Linux", "X64"]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
