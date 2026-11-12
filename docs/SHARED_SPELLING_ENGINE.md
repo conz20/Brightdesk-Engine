@@ -70,7 +70,23 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The private quality workflow is restricted to the self-hosted macOS ARM64 runner. It verifies the committed Cargo.lock, runs formatting, Rust tests and Clippy, builds the Node-API crate, then loads the compiled `.node` module and exercises its spelling, suggestion, locale and UTF-8 offset operations against synthetic fixtures. It also loads the exact pinned English (Australia) Hunspell files into the native addon and tests Australian spellings, common US alternatives, inflections and locale-aware text checking. Run [#43206372191](https://github.com/conz20/Brightdesk-Engine/actions/runs/43206372191) passed on exact PR head `33bf6eec45bd01b2afc94c1429d637d6ac4d1313`. This evidence is limited to private macOS ARM64; Windows, macOS Intel and Linux builds remain separate outstanding gates.
+The private quality workflow currently runs on the self-hosted macOS ARM64 runner only. It verifies the exact Node.js/Rust toolchains, committed Cargo.lock and Hunspell submodule pin, fetches the pinned en-AU source, runs OS-specific addon-path tests, formats/tests/lints the Rust workspace, builds the Node-API crate, and loads the `.node` module for synthetic and real-dictionary tests. Latest portable workflow [#43210060539](https://github.com/conz20/Brightdesk-Engine/actions/runs/43210060539) passed on PR head `0e760f5600f2de5c9ba276204ad654d2e668a813`. The platform helper supports Windows, macOS and Linux naming/path conventions, but that passing CI run executed only on macOS ARM64. Actual Windows, macOS Intel and Linux native builds and runtime loads remain outstanding. No paid hosted runners have been added.
+
+Portable commands used by the workflow:
+
+```sh
+node scripts/verify-build-prerequisites.js
+node --test tests/hunspell-upstream-build.test.js
+node --test tests/native-addon-platform.test.js
+node scripts/fetch-pinned-en-au-dictionary.js
+cargo fmt --all -- --check
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --package brightdesk-language-native --release --locked
+node scripts/run-native-addon-tests.js
+```
+
+The final command expects the pinned dictionary fetch directory created under `RUNNER_TEMP`. Run these on each target OS with the required native C++ build tools to produce actual platform evidence.
 
 ## Node-API adapter
 
