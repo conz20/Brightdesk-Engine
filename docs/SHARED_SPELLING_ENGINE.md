@@ -70,7 +70,23 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The private quality workflow is restricted to the self-hosted macOS ARM64 runner. It generates a Cargo lockfile, runs formatting, Rust tests and Clippy, builds the Node-API crate, then loads the compiled `.node` module and exercises its spelling, suggestion, locale and UTF-8 offset operations against the synthetic fixture. The generated lockfile is uploaded as a short-lived review artifact; it must still be reviewed and committed to this branch. No workflow execution has yet been recorded for the current branch head. Windows, macOS Intel and Linux builds remain separate outstanding gates.
+The automatic quality workflow runs on the private self-hosted macOS ARM64 runner. It verifies the pinned Node.js/Rust toolchains, committed Cargo.lock and Hunspell submodule, fetches the pinned en-AU source, runs path/fixture tests, formats/tests/lints the Rust workspace, builds the Node-API crate, and loads the `.node` module for synthetic and real-dictionary tests. Windows x64 and Linux x64 qualification is defined in the separate manual-only `.github/workflows/language-engine-cross-platform.yml` workflow. It runs the same native test sequence on private self-hosted runners with labels `[self-hosted, Windows, X64]` and `[self-hosted, Linux, X64]`. Each runner must be installed and registered specifically to this Engine repository; matching labels in Brightdesk Suite do not share runner machines with this personal repository. The Windows/Linux workflow must not be dispatched until both runner machines are available. No GitHub-hosted or paid runners have been added. The macOS ARM64 implementation passed run [#43211702876](https://github.com/conz20/Brightdesk-Engine/actions/runs/43211702876). The helper includes macOS Intel filename/path mapping, but there is no Intel Mac job. See [Self-hosted runner setup from an Apple silicon Mac](SELF_HOSTED_RUNNERS_MAC_UTM.md) for the optional UTM-based x64 test route. The manual workflow lets you select Linux, Windows or both so an unavailable OS does not leave the other OS queued.
+
+Portable commands used by the workflow:
+
+```sh
+node scripts/verify-build-prerequisites.js
+node --test tests/hunspell-upstream-build.test.js
+node --test tests/native-addon-platform.test.js
+node scripts/fetch-pinned-en-au-dictionary.js
+cargo fmt --all -- --check
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --package brightdesk-language-native --release --locked
+node scripts/run-native-addon-tests.js
+```
+
+The final command expects the pinned dictionary fetch directory created under `RUNNER_TEMP`. Run these on each target OS with the required native C++ build tools to produce actual platform evidence.
 
 ## Node-API adapter
 
@@ -82,7 +98,7 @@ The `brightdesk-language-native` crate exposes the shared implementation through
 - `suggest(word)`: returns spelling suggestions.
 - `checkText(locale, text)`: uses the document's BCP 47 language tag and returns spelling issues with UTF-8 byte offsets.
 
-This is the adapter source, not a packaged binary. It has not yet been compiled, loaded by Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
+This is the adapter source, not a packaged binary. It has been compiled and loaded by Node.js in the private macOS ARM64 quality workflow. It has not yet been packaged into Electron, included in installers, or integrated into the ten product repositories. Those are separate release gates.
 
 ## Tests currently authored
 
@@ -96,7 +112,7 @@ The new language-engine crate contains tests for:
 - Inflection, accented words, misspelling detection and suggestions.
 - Spelling issue offsets after multi-byte UTF-8 text.
 
-The synthetic dictionary is a test fixture, not a customer language pack. The Rust tests and the Node-API smoke tests have been authored but have not yet been compiled or executed. No real dictionary has been engine-qualified by this change.
+The synthetic dictionary is a test fixture, not a customer language pack. The Rust tests and Node-API smoke tests passed on the private macOS ARM64 runner. A separate native-addon test also passed with the real English (Australia) dictionary from `wooorm/dictionaries` commit `8cfea406b505e4d7df52d5a19bce525df98c54ab`, after verifying the exact affix and word-list Git blob IDs. It checks Australian roots and inflections, rejects common US alternatives, and exercises locale-aware `checkText('en-AU', ...)`. This is a one-platform compatibility result only: it is not legal clearance, Windows/macOS Intel/Linux qualification, product integration, or customer release approval.
 
 ## Licensing
 
@@ -109,7 +125,7 @@ No legal clearance is claimed here. The final release process must include the e
 1. Generate and commit a reproducible `Cargo.lock` using the required Rust toolchain.
 2. Compile and test the engine with the pinned upstream Hunspell source on Windows, macOS (Intel and Apple Silicon) and Linux.
 3. Run the actual synthetic fixture tests and security tests on all supported targets.
-4. Qualify each candidate dictionary using its exact source files, locale, encoding, licence and attribution evidence.
+4. Extend real-dictionary compatibility testing to Windows, macOS Intel and Linux; qualify each candidate using its exact source files, locale, encoding, licence and attribution evidence.
 5. Build only legally cleared language packs; verify manifests and every asset hash.
 6. Implement official Brightdesk-only catalogue and pack delivery, with atomic installation and offline fallback.
 7. Add the versioned Node-API boundary and wire the same shared engine into all ten products.
@@ -117,4 +133,4 @@ No legal clearance is claimed here. The final release process must include the e
 9. Verify installer inclusion and native loading on all three operating systems.
 10. Complete legal review and record release evidence against the exact commit.
 
-A repository commit, a workflow definition, a queued job, a successful test of a synthetic fixture, or a visible catalogue entry is not production approval. The engine remains unapproved until the full set of gates is evidenced.
+A repository commit, a workflow definition, a successful test on one platform, a successful test of a synthetic fixture, or a visible catalogue entry is not production approval. The engine remains unapproved until the full set of gates is evidenced.

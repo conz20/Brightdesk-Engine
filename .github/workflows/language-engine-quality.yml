@@ -13,7 +13,9 @@ on:
       - "crates/**"
       - "vendor/hunspell"
       - "tests/**"
+      - "scripts/**"
       - ".github/workflows/language-engine-quality.yml"
+      - ".github/workflows/language-engine-cross-platform.yml"
   pull_request:
     paths:
       - "Cargo.toml"
@@ -25,7 +27,9 @@ on:
       - "crates/**"
       - "vendor/hunspell"
       - "tests/**"
+      - "scripts/**"
       - ".github/workflows/language-engine-quality.yml"
+      - ".github/workflows/language-engine-cross-platform.yml"
 
 permissions:
   contents: read
@@ -58,17 +62,18 @@ jobs:
           components: rustfmt, clippy
 
       - name: Verify toolchain and upstream source pin
-        run: |
-          node --version
-          rustc --version
-          cargo --version
-          test "$(git -C vendor/hunspell rev-parse HEAD)" = "15faca15532b34db3106d50f162e5edc2503d6d6"
-          node --test tests/hunspell-upstream-build.test.js
+        run: node scripts/verify-build-prerequisites.js
 
-      - name: Verify committed dependency lockfile
-        run: |
-          test -s Cargo.lock
-          git ls-files --error-unmatch Cargo.lock >/dev/null
+      - name: Verify Hunspell source build fixture
+        run: node --test tests/hunspell-upstream-build.test.js
+
+      - name: Check native addon platform path mapping
+        run: node --test tests/native-addon-platform.test.js
+      - name: Check cross-platform qualification workflow is safely separated
+        run: node --test tests/cross-platform-workflow.test.js
+
+      - name: Fetch pinned English (Australia) dictionary for engine compatibility tests
+        run: node scripts/fetch-pinned-en-au-dictionary.js
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check
@@ -82,8 +87,6 @@ jobs:
       - name: Build the Node-API library
         run: cargo build --package brightdesk-language-native --release --locked
 
-      - name: Smoke-test the compiled Node-API library
-        run: |
-          cp target/release/libbrightdesk_language_native.dylib target/release/brightdesk_language_native.node
-          BRIGHTDESK_NATIVE_MODULE="$PWD/target/release/brightdesk_language_native.node" node --test tests/native-addon-smoke.test.js
+      - name: Smoke-test native Node-API addon and real English (Australia) dictionary
+        run: node scripts/run-native-addon-tests.js
 

@@ -651,4 +651,28 @@ mod tests {
             Err(EngineError::InvalidDictionaryEncoding("dictionary"))
         ));
     }
+    #[cfg(windows)]
+    #[test]
+    fn loads_dictionary_from_a_unicode_windows_path() {
+        let temporary = TemporaryDirectory::new();
+        let dictionary_directory = temporary.0.join("Brightdesk-élève-日本語-📚");
+        fs::create_dir(&dictionary_directory).expect("create Unicode dictionary directory");
+
+        let aff_path = dictionary_directory.join("en-test.aff");
+        let dic_path = dictionary_directory.join("en-test.dic");
+        fs::copy(fixture("en-test.aff"), &aff_path).expect("copy affix fixture");
+        fs::copy(fixture("en-test.dic"), &dic_path).expect("copy dictionary fixture");
+
+        let canonical_aff_path =
+            fs::canonicalize(&aff_path).expect("canonicalise Unicode Windows dictionary path");
+        assert!(
+            canonical_aff_path.to_string_lossy().starts_with(r"\\?\"),
+            "Windows canonical paths should retain the extended-length prefix for Hunspell's UTF-8 path opener"
+        );
+
+        let checker = SpellChecker::open(&aff_path, &dic_path)
+            .expect("open dictionary from a non-ASCII Windows directory");
+        assert!(checker.check_word("hello").expect("check hello"));
+        assert!(checker.check_word("hellos").expect("check inflected hello"));
+    }
 }
