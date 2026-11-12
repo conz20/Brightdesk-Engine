@@ -4,10 +4,11 @@ Shared native and language-processing foundations for the private Brightdesk eco
 
 ## Current implementation
 
-- `brightdesk-engine-core`: Rust resource-path safety primitives with regression tests.
-- `brightdesk-language-engine`: local Hunspell 1.7.6 spelling checks and suggestions, plus ICU4X 2.4.0 locale-aware Unicode word segmentation.
-- `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
-- `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
+- brightdesk-engine-core: Rust resource-path safety primitives with regression tests.
+- brightdesk-audio-core: platform-neutral audio format and normalized PCM buffer validation, with regression tests. This is a reusable foundation only; it does not access microphones, play audio or provide a customer-facing feature.
+- brightdesk-language-engine: local Hunspell 1.7.6 spelling checks and suggestions, plus ICU4X 2.4.0 locale-aware Unicode word segmentation.
+- brightdesk-language-native: a shared N-API 8 adapter for Electron/Node.js.
+- vendor/hunspell: pinned upstream Hunspell source submodule at commit 15faca15532b34db3106d50f162e5edc2503d6d6.
 
 The language engine is being added on the existing draft pull request. Its test fixtures are synthetic and are not customer language packs.
 
@@ -15,9 +16,9 @@ The language engine is being added on the existing draft pull request. Its test 
 
 **Production approval: NOT GRANTED.**
 
-The Rust engine, Node-API adapter and regression test fixtures have been added, but the build has not yet been compiled or run in the required environment. A reproducible Cargo lockfile, cross-platform native builds, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
+The Rust engine, audio data foundation, Node-API adapter and regression test fixtures have been added, but the audio foundation is not integrated into a customer product. The repository has not yet been compiled and run in every required environment. Cross-platform native builds, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
 
-Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
+Do not describe audio recording, playback, transcription, speech synthesis or voice conversion as available in any customer product. Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
 ## Ecosystem scope
 
@@ -42,17 +43,16 @@ Exactly ten customer products consume shared Brightdesk capabilities:
 
 Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-capable compiler and platform build tools.
 
-```sh
+~~~sh
 git submodule update --init --recursive
 node --test tests/hunspell-upstream-build.test.js
-cargo generate-lockfile
 cargo fmt --all -- --check
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --package brightdesk-language-native --release --locked
-```
+~~~
 
-The private quality workflow runs on the self-hosted macOS ARM64 runner only; it also smoke-tests the compiled Node-API addon and retains the generated Cargo lockfile as a review artifact. Windows, macOS Intel and Linux builds still require separate verification. These commands are the required checks, not evidence that they have already passed. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) for build notes, resource boundaries, licensing requirements and the production approval checklist.
+The private quality workflow runs on the self-hosted macOS ARM64 runner only; it also smoke-tests the compiled Node-API addon and retains the generated Cargo lockfile as a review artifact. Windows, macOS Intel and Linux builds still require separate verification. These commands are the required checks, not evidence that they have already passed. See [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md) and [Shared Audio Foundation](docs/SHARED_AUDIO_ENGINE.md) for implementation notes, resource boundaries, licensing requirements and production approval checklists.
 
 ## Engineering requirements
 
@@ -67,4 +67,4 @@ The private quality workflow runs on the self-hosted macOS ARM64 runner only; it
 
 ## Licensing
 
-Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See THIRD_PARTY_NOTICES.md.
