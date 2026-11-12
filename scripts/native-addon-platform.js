@@ -17,7 +17,7 @@ function nativeLibraryFileName(platform = process.platform) {
 }
 
 function nativeModulePath(platform = process.platform, releaseDirectory = path.resolve('target', 'release')) {
-  const pathApi = platform === 'win32' ? path.win32 : path;
+  const pathApi = platform === 'win32' ? path.win32 : path.posix;
   return pathApi.join(releaseDirectory, 'brightdesk_language_native.node');
 }
 
