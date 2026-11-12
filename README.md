@@ -9,7 +9,7 @@ Shared native and language-processing foundations for the private Brightdesk eco
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
 - `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
-The shared Rust language engine and Node-API adapter are implemented on the open pull request branch. The branch now includes both synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
+The shared Rust language engine and Node-API adapter are present on `main`; implementation PR #1 was merged on 11 November 2026 at `b22b2986cda120814d77c9c6c38e556bb87b241e`. The merged implementation includes synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
 
 ## Production status
 
@@ -45,7 +45,6 @@ Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-
 ```sh
 git submodule update --init --recursive
 node --test tests/hunspell-upstream-build.test.js
-cargo generate-lockfile
 cargo fmt --all -- --check
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
