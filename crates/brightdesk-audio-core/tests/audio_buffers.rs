@@ -11,11 +11,15 @@ fn accepts_supported_sample_rates_and_channel_counts() {
 fn rejects_sample_rates_outside_the_supported_range() {
     assert!(matches!(
         AudioFormat::new(7_999, 1),
-        Err(AudioFormatError::SampleRateOutOfRange { sample_rate_hz: 7_999 })
+        Err(AudioFormatError::SampleRateOutOfRange {
+            sample_rate_hz: 7_999
+        })
     ));
     assert!(matches!(
         AudioFormat::new(192_001, 1),
-        Err(AudioFormatError::SampleRateOutOfRange { sample_rate_hz: 192_001 })
+        Err(AudioFormatError::SampleRateOutOfRange {
+            sample_rate_hz: 192_001
+        })
     ));
 }
 
