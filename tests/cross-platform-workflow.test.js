@@ -20,27 +20,27 @@ function sectionBetween(start, end) {
 
 test('Windows native qualification targets the existing private Windows x64 runner', () => {
   const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.match(section, /platform:\\s*Windows/i);
-  assert.match(section, /runner:\\s*\\[\\s*"self-hosted",\\s*"Windows",\\s*"X64"\\s*\\]/);
+  assert.ok(section.includes('platform: Windows'));
+  assert.ok(section.includes('runner: ["self-hosted", "Windows", "X64"]'));
 });
 
 test('Linux native qualification targets the existing private Linux x64 runner', () => {
   const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.match(section, /platform:\\s*Linux/i);
-  assert.match(section, /runner:\\s*\\[\\s*"self-hosted",\\s*"Linux",\\s*"X64"\\s*\\]/);
+  assert.ok(section.includes('platform: Linux'));
+  assert.ok(section.includes('runner: ["self-hosted", "Linux", "X64"]'));
 });
 
 test('each cross-platform runner performs Rust tests, Clippy and a native build', () => {
   const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.match(section, /cargo fmt --all -- --check/);
-  assert.match(section, /cargo test --workspace --locked/);
-  assert.match(section, /cargo clippy --workspace --all-targets --locked -- -D warnings/);
-  assert.match(section, /cargo build --package brightdesk-language-native --release --locked/);
+  assert.ok(section.includes('cargo fmt --all -- --check'));
+  assert.ok(section.includes('cargo test --workspace --locked'));
+  assert.ok(section.includes('cargo clippy --workspace --all-targets --locked -- -D warnings'));
+  assert.ok(section.includes('cargo build --package brightdesk-language-native --release --locked'));
 });
 
 test('each cross-platform runner tests the native addon with the real pinned dictionary', () => {
   const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.match(section, /node scripts\\/fetch-pinned-en-au-dictionary\\.js/);
-  assert.match(section, /node scripts\\/run-native-addon-tests\\.js/);
-  assert.match(section, /node --test tests\\/native-addon-platform\\.test\\.js/);
+  assert.ok(section.includes('node scripts/fetch-pinned-en-au-dictionary.js'));
+  assert.ok(section.includes('node scripts/run-native-addon-tests.js'));
+  assert.ok(section.includes('node --test tests/native-addon-platform.test.js'));
 });
