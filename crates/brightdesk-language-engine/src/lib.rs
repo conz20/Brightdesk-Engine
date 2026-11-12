@@ -675,5 +675,4 @@ mod tests {
         assert!(checker.check_word("hello").expect("check hello"));
         assert!(checker.check_word("hellos").expect("check inflected hello"));
     }
-
 }
