@@ -68,7 +68,7 @@ async function main() {
 
   runGit(['init', '--quiet', repositoryPath]);
   runGit(['-C', repositoryPath, 'remote', 'add', 'origin', SOURCE_URL]);
-  runGit(['-C', repositoryPath, 'fetch', '--depth=1', 'origin', SOURCE_REVISION]);
+  runGit(['-C', repositoryPath, 'fetch', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', SOURCE_REVISION]);
   runGit(['-C', repositoryPath, 'checkout', '--quiet', '--detach', 'FETCH_HEAD']);
 
   const actualRevision = runGit(['-C', repositoryPath, 'rev-parse', 'HEAD']).trim();
