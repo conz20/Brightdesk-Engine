@@ -8,15 +8,19 @@ const LIBRARY_FILES = Object.freeze({
   linux: 'libbrightdesk_language_native.so'
 });
 
-function nativeLibraryFileName(platform = process.platform) {
-  const fileName = LIBRARY_FILES[platform];
-  if (!fileName) {
+function assertSupportedPlatform(platform) {
+  if (!Object.prototype.hasOwnProperty.call(LIBRARY_FILES, platform)) {
     throw new Error('Unsupported native addon build platform: ' + String(platform));
   }
-  return fileName;
+}
+
+function nativeLibraryFileName(platform = process.platform) {
+  assertSupportedPlatform(platform);
+  return LIBRARY_FILES[platform];
 }
 
 function nativeModulePath(platform = process.platform, releaseDirectory = path.resolve('target', 'release')) {
+  assertSupportedPlatform(platform);
   const pathApi = platform === 'win32' ? path.win32 : path.posix;
   return pathApi.join(releaseDirectory, 'brightdesk_language_native.node');
 }
