@@ -91,7 +91,7 @@ async function main() {
     }
   }
 
-  process.stdout.write('Fetched and verified the exact pinned English (Australia) dictionary source.\\n');
+  process.stdout.write('Fetched and verified the exact pinned English (Australia) dictionary source.\n');
 }
 
 main().catch(error => {
