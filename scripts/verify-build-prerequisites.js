@@ -1,6 +1,7 @@
 'use strict';
 
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 
 const EXPECTED_NODE = '24.22.2';
 const EXPECTED_RUST = '1.99.1';
@@ -28,6 +29,11 @@ function main() {
   const cargoVersion = run('cargo', ['--version']);
   if (!rustVersion.includes(EXPECTED_RUST) || !cargoVersion.includes(EXPECTED_RUST)) {
     throw new Error('Rust and Cargo toolchain ' + EXPECTED_RUST + ' are required.');
+  }
+
+  const lockInfo = fs.statSync('Cargo.lock');
+  if (!lockInfo.isFile() || lockInfo.size < 1 || run('git', ['ls-files', '--error-unmatch', 'Cargo.lock']) !== 'Cargo.lock') {
+    throw new Error('A non-empty, committed Cargo.lock is required.');
   }
 
   const hunspellRevision = run('git', ['-C', 'vendor/hunspell', 'rev-parse', 'HEAD']);
