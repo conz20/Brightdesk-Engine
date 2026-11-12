@@ -6,7 +6,7 @@ This uses your Mac's own CPU, memory and storage. It does not use GitHub-hosted 
 
 ## What your Mac can run
 
-[UTM](https://getutm.app/) is free and open source when downloaded directly. On Apple silicon it can emulate Intel/AMD x86-64 guests through QEMU. This is emulation, not hardware virtualization, so builds will be slower than on an actual x64 computer. See [UTM's architecture guide](https://docs.getutm.app/settings-qemu/system/).
+[UTM](https://getutm.app/) is free and open source when downloaded directly. On Apple silicon it can emulate Intel/AMD x86-64 guests through QEMU. This is emulation, not hardware virtualization, so builds will be slower than on an actual x64 computer. UTM says architecture-mismatched guests use emulation and warns that forcing multiple cores for x86-64-on-ARM emulation is not guaranteed to be correct; leave that setting off for Linux. See [UTM's architecture guide](https://docs.getutm.app/settings-qemu/system/).
 
 Start with **Linux x64**. It is the simpler and lighter first test. Windows x64 can be attempted later, but it is much slower and requires a valid Windows licence. UTM notes that x86-64 Windows emulation on Apple silicon has CPU-core limitations; forcing multiple emulated cores can cause instability. See [UTM's Windows guide](https://docs.getutm.app/guides/windows/). Do not use Windows ARM64 for this x64 qualification job.
 
@@ -15,7 +15,7 @@ Start with **Linux x64**. It is the simpler and lighter first test. Windows x64 
 1. Download UTM from [getutm.app](https://getutm.app/). Choose the free direct download, not a paid cloud service.
 2. Download the **AMD64 / x86_64 Ubuntu Server ISO** from [Ubuntu's official download page](https://ubuntu.com/download/server).
 3. Open UTM and create a new virtual machine. Choose **Emulate**, not Virtualize, then choose Linux and the x86_64 architecture. Select the Ubuntu Server ISO.
-4. Give the VM a sensible amount of memory and disk space without allocating most of the Mac's resources. A starting point is 4–6 GB RAM, 2 virtual CPUs and at least 40 GB of disk.
+4. Give the VM a sensible amount of memory and disk space without allocating most of the Mac's resources. A starting point is 4–6 GB RAM and at least 40 GB of disk. Leave the emulated CPU core count at UTM's default (normally one core for x86-64 emulation on Apple Silicon); do not enable Force Multicore for this first Linux qualification VM.
 5. Install Ubuntu Server. A normal local account is enough; you do not need to connect a personal cloud account.
 6. After first login, install the compiler and Git prerequisites:
 
