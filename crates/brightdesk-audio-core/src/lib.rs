@@ -90,7 +90,7 @@ impl AudioBuffer {
     ) -> Result<Self, AudioBufferError> {
         let channels = usize::from(format.channels());
 
-        if interleaved_samples.len() % channels != 0 {
+        if !interleaved_samples.len().is_multiple_of(channels) {
             return Err(AudioBufferError::MisalignedSampleCount {
                 sample_count: interleaved_samples.len(),
                 channels: format.channels(),
