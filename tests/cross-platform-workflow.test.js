@@ -5,46 +5,47 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const workflow = fs.readFileSync(
-  path.join(__dirname, '..', '.github', 'workflows', 'language-engine-quality.yml'),
+const workflowDirectory = path.join(__dirname, '..', '.github', 'workflows');
+const qualityWorkflow = fs.readFileSync(
+  path.join(workflowDirectory, 'language-engine-quality.yml'),
+  'utf8'
+);
+const crossPlatformWorkflow = fs.readFileSync(
+  path.join(workflowDirectory, 'language-engine-cross-platform.yml'),
   'utf8'
 );
 
-function sectionBetween(start, end) {
-  const startIndex = workflow.indexOf(start);
-  assert.notEqual(startIndex, -1, 'workflow must contain ' + start);
-  const endIndex = workflow.indexOf(end, startIndex + start.length);
-  assert.notEqual(endIndex, -1, 'workflow must contain ' + end);
-  return workflow.slice(startIndex, endIndex);
-}
-
-test('Windows native qualification targets the existing private Windows x64 runner', () => {
-  const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.ok(section.includes('platform: Windows'));
-  assert.ok(section.includes('runner: ["self-hosted", "Windows", "X64"]'));
+test('routine quality checks stay on the available private Mac runner', () => {
+  assert.ok(qualityWorkflow.includes('runs-on: [self-hosted, macOS, ARM64]'));
+  assert.ok(qualityWorkflow.includes('  macos-arm64:'));
+  assert.ok(!qualityWorkflow.includes('  native-cross-platform:'));
+  assert.ok(!qualityWorkflow.includes('runner: ["self-hosted", "Windows", "X64"]'));
+  assert.ok(!qualityWorkflow.includes('runner: ["self-hosted", "Linux", "X64"]'));
 });
 
-test('Linux native qualification targets the existing private Linux x64 runner', () => {
-  const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.ok(section.includes('platform: Linux'));
-  assert.ok(section.includes('runner: ["self-hosted", "Linux", "X64"]'));
+test('Windows and Linux qualification is manual, not a required pull-request job', () => {
+  assert.ok(crossPlatformWorkflow.includes('on:\n  workflow_dispatch:'));
+  assert.ok(!crossPlatformWorkflow.includes('  pull_request:'));
+  assert.ok(!crossPlatformWorkflow.includes('  push:'));
 });
 
-test('each cross-platform runner performs Rust tests, Clippy and a native build', () => {
-  const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.ok(section.includes('cargo fmt --all -- --check'));
-  assert.ok(section.includes('cargo test --workspace --locked'));
-  assert.ok(section.includes('cargo clippy --workspace --all-targets --locked -- -D warnings'));
-  assert.ok(section.includes('cargo build --package brightdesk-language-native --release --locked'));
+test('manual qualification targets the correct private Windows and Linux runners', () => {
+  assert.ok(crossPlatformWorkflow.includes('platform: Windows'));
+  assert.ok(crossPlatformWorkflow.includes('runner: ["self-hosted", "Windows", "X64"]'));
+  assert.ok(crossPlatformWorkflow.includes('platform: Linux'));
+  assert.ok(crossPlatformWorkflow.includes('runner: ["self-hosted", "Linux", "X64"]'));
 });
 
-test('each cross-platform runner tests the native addon with the real pinned dictionary', () => {
-  const section = sectionBetween('  native-cross-platform:', '  macos-arm64:');
-  assert.ok(section.includes('node scripts/fetch-pinned-en-au-dictionary.js'));
-  assert.ok(section.includes('node scripts/run-native-addon-tests.js'));
-  assert.ok(section.includes('node --test tests/native-addon-platform.test.js'));
+test('both platform qualification jobs run the full native engine test sequence', () => {
+  assert.ok(crossPlatformWorkflow.includes('node scripts/verify-build-prerequisites.js'));
+  assert.ok(crossPlatformWorkflow.includes('node scripts/fetch-pinned-en-au-dictionary.js'));
+  assert.ok(crossPlatformWorkflow.includes('cargo fmt --all -- --check'));
+  assert.ok(crossPlatformWorkflow.includes('cargo test --workspace --locked'));
+  assert.ok(crossPlatformWorkflow.includes('cargo clippy --workspace --all-targets --locked -- -D warnings'));
+  assert.ok(crossPlatformWorkflow.includes('cargo build --package brightdesk-language-native --release --locked'));
+  assert.ok(crossPlatformWorkflow.includes('node scripts/run-native-addon-tests.js'));
 });
 
-test('a newer commit does not cancel an active cross-platform native test matrix', () => {
-  assert.ok(workflow.includes('  cancel-in-progress: false'));
+test('normal PR quality runs can replace stale queued runs', () => {
+  assert.ok(qualityWorkflow.includes('  cancel-in-progress: true'));
 });
