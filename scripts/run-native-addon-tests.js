@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs/promises');
+const { constants: fsConstants } = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { nativeLibraryFileName, nativeModulePath } = require('./native-addon-platform');
@@ -36,7 +37,7 @@ async function main() {
     if (error.code !== 'ENOENT') throw error;
   }
 
-  await fs.copyFile(nativeSource, nativeDestination, fs.constants.COPYFILE_EXCL);
+  await fs.copyFile(nativeSource, nativeDestination, fsConstants.COPYFILE_EXCL);
   await requireRegularFile(nativeDestination, 'Prepared Node-API module');
 
   const runnerTemp = process.env.RUNNER_TEMP;
@@ -75,6 +76,6 @@ async function main() {
 }
 
 main().catch(error => {
-  process.stderr.write((error.message || 'Native addon compatibility tests failed.') + '\\n');
+  process.stderr.write((error.message || 'Native addon compatibility tests failed.') + '\n');
   process.exitCode = 1;
 });
