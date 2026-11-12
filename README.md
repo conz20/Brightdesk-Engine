@@ -1,6 +1,6 @@
 # Brightdesk Engine
 
-Shared native and language-processing foundations for the private Brightdesk ecosystem.
+Shared audio, native and language-processing foundations for the private Brightdesk ecosystem.
 
 ## Current implementation
 
