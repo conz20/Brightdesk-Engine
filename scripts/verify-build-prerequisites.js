@@ -46,12 +46,12 @@ function main() {
     rustVersion,
     cargoVersion,
     'Hunspell: ' + hunspellRevision
-  ].join('\\n') + '\\n');
+  ].join('\n') + '\n');
 }
 
 try {
   main();
 } catch (error) {
-  process.stderr.write((error.message || 'Build prerequisite verification failed.') + '\\n');
+  process.stderr.write((error.message || 'Build prerequisite verification failed.') + '\n');
   process.exitCode = 1;
 }
