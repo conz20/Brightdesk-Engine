@@ -641,6 +641,19 @@ mod tests {
     }
 
     #[test]
+    fn accepts_uppercase_affix_and_dictionary_extensions() {
+        let temporary = TemporaryDirectory::new();
+        let aff_path = temporary.0.join("en-test.AFF");
+        let dic_path = temporary.0.join("en-test.DIC");
+        fs::copy(fixture("en-test.aff"), &aff_path).expect("copy uppercase affix fixture");
+        fs::copy(fixture("en-test.dic"), &dic_path).expect("copy uppercase dictionary fixture");
+
+        let checker = SpellChecker::open(&aff_path, &dic_path)
+            .expect("open dictionary using case-insensitive file extensions");
+        assert!(checker.check_word("hello").expect("check hello"));
+    }
+
+    #[test]
     fn rejects_truncated_utf8_sequences_at_end_of_dictionary_file() {
         let temporary = TemporaryDirectory::new();
         let path = temporary.0.join("truncated.dic");
