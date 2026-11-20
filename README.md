@@ -19,6 +19,14 @@ The Rust engine and Node-API adapter have been compiled and tested on the privat
 
 Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
+## Current main-branch evidence — 21 November 2026
+
+The live default branch is `main` at `9278ca9b1591323550e3c384eac6d9f3cb770e61`. The Rust language engine, Node-API adapter, pinned Hunspell source and English (Australia) compatibility test are present in the main source tree. The implementation is on `main`; it is not waiting for the original implementation PR.
+
+The current-main commit-status lookup returned no status contexts, and no exact-current-main workflow result was available in this check. Therefore this audit does **not** claim that the current main SHA has passed formatting, Clippy, Cargo tests, native addon compilation, Node smoke tests or runtime acceptance. The previously recorded PR #1 macOS success is historical evidence for its tested head, not a current-main pass.
+
+The latest active engine PR, [PR #8](https://github.com/conz20/Brightdesk-Engine/pull/8), is open and draft at exact head `8f1b22085dfcf95e44679ffd9b0c747a339b89b9`. Its exact-head quality run [43572198389](https://github.com/conz20/Brightdesk-Engine/actions/runs/43572198389) was cancelled. No pass is claimed for that change. Windows, macOS Intel and Linux qualification, Electron packaging, ten-product integration and complete offline/online/hybrid verification remain outstanding.
+
 ## Ecosystem scope
 
 This repository owns shared low-level Rust capabilities and versioned native interfaces. Product-specific UI and AI orchestration remain outside this repository.
