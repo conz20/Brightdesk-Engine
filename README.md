@@ -19,13 +19,13 @@ The Rust engine and Node-API adapter have been compiled and tested on the privat
 
 Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
-## Current main-branch evidence — 21 November 2026
+## Current main-branch evidence — 22 November 2026
 
 The live default branch is `main` at `9278ca9b1591323550e3c384eac6d9f3cb770e61`. The Rust language engine, Node-API adapter, pinned Hunspell source and English (Australia) compatibility test are present in the main source tree. The implementation is on `main`; it is not waiting for the original implementation PR.
 
-The current-main commit-status lookup returned no status contexts, and no exact-current-main workflow result was available in this check. Therefore this audit does **not** claim that the current main SHA has passed formatting, Clippy, Cargo tests, native addon compilation, Node smoke tests or runtime acceptance. The previously recorded PR #1 macOS success is historical evidence for its tested head, not a current-main pass.
+The exact-main workflow [run #43225770945](https://github.com/conz20/Brightdesk-Engine/actions/runs/43225770945) completed successfully on **12 November 2026** for this SHA on the private macOS ARM64 runner. Its executed steps passed: Node.js 24.22.2 setup, pinned Rust and Hunspell source verification, the native-addon platform-path checks, pinned English (Australia) dictionary retrieval, Rust formatting, Rust workspace tests, Clippy with warnings denied, Node-API native library build, and the native-addon smoke test using the real English (Australia) dictionary. This is exact-main macOS ARM64 evidence only; it does not certify Windows x64, macOS Intel, Linux x64, Electron packaging or any customer-product integration.
 
-The latest active engine PR, [PR #8](https://github.com/conz20/Brightdesk-Engine/pull/8), is open and draft at exact head `8f1b22085dfcf95e44679ffd9b0c747a339b89b9`. Its exact-head quality run [43572198389](https://github.com/conz20/Brightdesk-Engine/actions/runs/43572198389) was cancelled. No pass is claimed for that change. Windows, macOS Intel and Linux qualification, Electron packaging, ten-product integration and complete offline/online/hybrid verification remain outstanding.
+The latest active language-engine fix, [PR #8](https://github.com/conz20/Brightdesk-Engine/pull/8), remains open and draft at exact head `8f1b22085dfcf95e44679ffd9b0c747a339b89b9`. Its recorded exact-head quality run [#43572198389](https://github.com/conz20/Brightdesk-Engine/actions/runs/43572198389) was cancelled, so no pass is claimed for that change. The shared engine still needs Windows x64, macOS Intel and Linux x64 qualification, Electron packaging, ten-product integration, approved dictionary licensing and complete offline/online/hybrid verification.
 
 ## Ecosystem scope
 
