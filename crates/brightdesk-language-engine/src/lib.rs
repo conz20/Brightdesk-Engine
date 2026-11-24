@@ -364,7 +364,7 @@ fn validate_dictionary_file(
             "Dictionary file is empty or exceeds Brightdesk's size limit.",
         ));
     }
-    if path.extension().and_then(|value| value.to_str()) != Some(expected_extension) {
+    if !path.extension().and_then(|value| value.to_str()).is_some_and(|extension| extension.eq_ignore_ascii_case(expected_extension)) {
         return Err(EngineError::InvalidPath(
             "Dictionary file extension does not match its expected type.",
         ));
