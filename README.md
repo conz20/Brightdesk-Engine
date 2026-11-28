@@ -15,7 +15,7 @@ The shared Rust language engine and Node-API adapter are implemented on the open
 
 **Production approval: NOT GRANTED.**
 
-The Rust engine and Node-API adapter have been compiled and tested on the private self-hosted macOS ARM64 runner. The exact PR head passed Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows, macOS Intel and Linux builds, Electron packaging, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
+The Rust engine and Node-API adapter have been compiled and tested on macOS ARM64. The exact PR head passed Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows, macOS Intel and Linux builds, Electron packaging, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
 
 Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
@@ -52,7 +52,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --package brightdesk-language-native --release --locked
 ```
 
-The standard quality workflow runs automatically on the private self-hosted macOS ARM64 runner. It checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. See [Self-hosted runner setup from an Apple silicon Mac](docs/SELF_HOSTED_RUNNERS_MAC_UTM.md) for the free UTM emulation route and registration steps. No GitHub-hosted or paid runners are configured.
+The standard quality workflow runs automatically on GitHub-hosted macOS. It checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual GitHub-hosted workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. No personal device, self-hosted runner or paid overage is permitted.
 
 ## Engineering requirements
 
@@ -68,3 +68,8 @@ The standard quality workflow runs automatically on the private self-hosted macO
 ## Licensing
 
 Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+
+## GitHub-only build verification
+
+The standard Rust and Node-API quality workflow uses GitHub-hosted macOS. The manual Linux and Windows qualification workflow uses GitHub-hosted Ubuntu and Windows respectively. The older UTM/self-hosted runner guide below is retained as a historical record only and is retired; do not follow it. Do not use the owner's MacBook, any personal computer, self-hosted runners or paid runner overages for Brightdesk work.

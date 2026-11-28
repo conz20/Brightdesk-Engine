@@ -1,3 +1,9 @@
+RETIRED — DO NOT FOLLOW
+
+This is a historical guide for an earlier local/self-hosted runner plan. It is no longer supported. Brightdesk Engine verification now runs only on GitHub-hosted GitHub Actions runners. Do not create a UTM virtual machine, install a local runner, register a personal computer, or run any local Brightdesk CI commands. Use the GitHub Actions workflows instead.
+
+---
+
 # Set up no-cost x64 test runners from an Apple silicon Mac
 
 **Purpose:** run Brightdesk Engine's real Linux x64 and, later, Windows x64 native tests without GitHub-hosted runners.
