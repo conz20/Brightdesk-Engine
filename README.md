@@ -9,13 +9,13 @@ Shared native and language-processing foundations for the private Brightdesk eco
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
 - `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
-The shared Rust language engine and Node-API adapter are implemented on the open pull request branch. The branch now includes both synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
+The shared Rust language engine and Node-API adapter were merged into `main` through [PR #1](https://github.com/conz20/Brightdesk-Engine/pull/1). The current `main` head is [`9278ca9b1591323550e3c384eac6d9f3cb770e61`](https://github.com/conz20/Brightdesk-Engine/commit/9278ca9b1591323550e3c384eac6d9f3cb770e61). Its exact-head quality run [#43225770945](https://github.com/conz20/Brightdesk-Engine/actions/runs/43225770945) passed on Node.js 24.22.2 and Rust 1.99.1 on the private macOS ARM64 runner. The run built the pinned Hunspell source, checked Rust formatting, ran workspace tests and Clippy with warnings denied, built the Node-API library, and smoke-tested the native addon with an English (Australia) test dictionary. That dictionary is test input only, not an approved customer language pack.
 
 ## Production status
 
 **Production approval: NOT GRANTED.**
 
-The Rust engine and Node-API adapter have been compiled and tested on the private self-hosted macOS ARM64 runner. The exact PR head passed Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows, macOS Intel and Linux builds, Electron packaging, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
+This is macOS ARM64 source and runtime evidence only. Windows, macOS Intel and Linux native builds, Electron packaging, integration in each of the ten products, official language-pack delivery, dictionary redistribution/licence clearance, and complete online/offline/hybrid verification remain outstanding.
 
 Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
