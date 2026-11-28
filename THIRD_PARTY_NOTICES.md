@@ -25,7 +25,7 @@ No Hunspell source files have been copied into Brightdesk's own implementation o
 - Licence: Unicode-3.0 (see the crate's packaged licence and upstream repository notices).
 - Purpose: compiled Unicode and complex-script word segmentation.
 
-The exact transitive crate licence inventory must be generated from the checked-in Cargo lockfile and reviewed before distribution. The Cargo lockfile for this workspace has not yet been generated.
+The checked-in `Cargo.lock` on `main` (reviewed 28 November 2026; lockfile format 4; 67 package records; blob `8f2a3dce97700aa3a43f1c4140fe91c8878b52bf`) is the current dependency-resolution record. The complete package-by-package transitive licence inventory has not yet been generated or reviewed. Before distribution, derive an inventory from this exact locked graph, including target-specific, build-time and procedural-macro packages; record each exact version, source, licence expression and licence evidence; retain required notices; and review redistribution obligations. The dependency examples in this file are not an exhaustive inventory.
 
 ## Rust C/C++ build helper
 
@@ -34,8 +34,8 @@ The exact transitive crate licence inventory must be generated from the checked-
 - Upstream: https://github.com/rust-lang/cc-rs
 - Licence: MIT OR Apache-2.0.
 
-The exact transitive crate licence inventory must be generated from the checked-in Cargo lockfile and reviewed before distribution.
+Include `cc` and every other locked transitive, target-specific and build-time package in the package-by-package licence inventory described above. A direct-dependency list is not an exhaustive notice.
 
 ## Release status
 
-This notice records the current upstream dependencies and their intended use. It does not constitute legal advice or production approval. No third-party language dictionary files are included in this commit. Dictionary packs remain individually blocked until their source, redistribution rights, attribution and engine compatibility have been approved.
+This notice records known upstream dependencies and their intended use. It does not constitute legal advice, a complete transitive inventory or production approval. The Cargo workspace metadata declares MIT for Brightdesk-owned crates, but the repository currently has no root `LICENSE` file; confirm the intended licence scope and provide owner-approved complete licence text before external publication or crate distribution. No third-party language dictionary files are included in this commit. Dictionary packs remain individually blocked until their exact source, redistribution rights, attribution and engine compatibility have been approved.
