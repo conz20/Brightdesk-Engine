@@ -9,7 +9,7 @@ Shared native and language-processing foundations for the private Brightdesk eco
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
 - `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
-The shared Rust language engine and Node-API adapter are implemented on the open pull request branch. The branch now includes both synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
+The shared Rust language engine and Node-API adapter are present on `main`; implementation PR #1 was merged on 11 November 2026 at `b22b2986cda120814d77c9c6c38e556bb87b241e`. The merged implementation includes synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
 
 ## Production status
 
@@ -42,10 +42,11 @@ Exactly ten customer products consume shared Brightdesk capabilities:
 
 Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-capable compiler and platform build tools.
 
+The repository's `Cargo.lock` is committed. Do not regenerate it on every build. Regenerate it only when Cargo manifests change, review the dependency diff, and run the full validation commands with `--locked`.
+
 ```sh
 git submodule update --init --recursive
 node --test tests/hunspell-upstream-build.test.js
-cargo generate-lockfile
 cargo fmt --all -- --check
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -67,4 +68,4 @@ The standard quality workflow runs automatically on the private self-hosted macO
 
 ## Licensing
 
-Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The Cargo workspace metadata currently declares MIT for Brightdesk-owned crates. However, no root `LICENSE` file is present on `main`; do not treat the metadata field alone as complete distribution text or proof of rights. Confirm the intended scope and approved licence text before external publication. Third-party software retains its original licences and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
