@@ -61,10 +61,6 @@ The standard quality workflow runs automatically on the private self-hosted macO
 - Keep all customer spelling checks local; no document text is sent to an external spelling service.
 - Permit customer internet access only for official Brightdesk product updates and approved Brightdesk language-pack delivery.
 - Keep installed dictionaries usable offline.
-- Do not distribute a dictionary unless its full redistribution terms and attribution are cleared.
 - Keep the repositories private and do not add paid services or build infrastructure without separate approval.
 - Do not merge integration changes, publish releases or tags automatically.
 
-## Licensing
-
-Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
