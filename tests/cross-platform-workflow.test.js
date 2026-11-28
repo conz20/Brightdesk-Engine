@@ -15,8 +15,9 @@ const crossPlatformWorkflow = fs.readFileSync(
   'utf8'
 );
 
-test('routine quality checks stay on the available private Mac runner', () => {
-  assert.ok(qualityWorkflow.includes('runs-on: [self-hosted, macOS, ARM64]'));
+test('routine quality checks use GitHub-hosted macOS', () => {
+  assert.ok(qualityWorkflow.includes('runs-on: macos-latest'));
+  assert.ok(!qualityWorkflow.includes('self-hosted'));
   assert.ok(qualityWorkflow.includes('  macos-arm64:'));
   assert.ok(!qualityWorkflow.includes('  windows-x64:'));
   assert.ok(!qualityWorkflow.includes('  linux-x64:'));
@@ -35,16 +36,16 @@ test('manual qualification defaults to Linux and offers one or both platforms', 
   assert.ok(crossPlatformWorkflow.includes('- both'));
 });
 
-test('Linux qualification is queued only for Linux or both selections', () => {
+test('Linux qualification runs on GitHub-hosted Ubuntu only for Linux or both selections', () => {
   assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}"));
   assert.ok(crossPlatformWorkflow.includes('  linux-x64:'));
-  assert.ok(crossPlatformWorkflow.includes('runs-on: ["self-hosted", "Linux", "X64"]'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: ubuntu-latest'));
 });
 
-test('Windows qualification is queued only for Windows or both selections', () => {
+test('Windows qualification runs on GitHub-hosted Windows only for Windows or both selections', () => {
   assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}"));
   assert.ok(crossPlatformWorkflow.includes('  windows-x64:'));
-  assert.ok(crossPlatformWorkflow.includes('runs-on: ["self-hosted", "Windows", "X64"]'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: windows-latest'));
 });
 
 test('both OS jobs run the full native engine test sequence', () => {
@@ -63,4 +64,11 @@ test('both OS jobs run the full native engine test sequence', () => {
 
 test('normal PR quality runs can replace stale queued runs', () => {
   assert.ok(qualityWorkflow.includes('  cancel-in-progress: true'));
+});
+
+
+test('all language engine qualification workflows use GitHub-hosted runners', () => {
+  for (const source of [qualityWorkflow, crossPlatformWorkflow]) {
+    assert.doesNotMatch(source, /self-hosted/);
+  }
 });
