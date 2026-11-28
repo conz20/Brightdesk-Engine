@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which self-hosted x64 runner is available?
+        description: Which GitHub-hosted x64 platform should be qualified?
         required: true
         type: choice
         default: linux
@@ -23,8 +23,8 @@ concurrency:
 jobs:
   linux-x64:
     if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}
-    name: Native engine qualification on private Linux x64
-    runs-on: ["self-hosted", "Linux", "X64"]
+    name: Native engine qualification on GitHub-hosted Linux x64
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
@@ -76,8 +76,8 @@ jobs:
 
   windows-x64:
     if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}
-    name: Native engine qualification on private Windows x64
-    runs-on: ["self-hosted", "Windows", "X64"]
+    name: Native engine qualification on GitHub-hosted Windows x64
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
