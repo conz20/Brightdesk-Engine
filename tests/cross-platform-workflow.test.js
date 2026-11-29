@@ -64,3 +64,38 @@ test('both OS jobs run the full native engine test sequence', () => {
 test('normal PR quality runs can replace stale queued runs', () => {
   assert.ok(qualityWorkflow.includes('  cancel-in-progress: true'));
 });
+
+
+test('routine and manual workflows use the exact current Brightdesk Node and Rust pins', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const quality = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'language-engine-quality.yml'),
+    'utf8'
+  );
+  const crossPlatform = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'language-engine-cross-platform.yml'),
+    'utf8'
+  );
+  const prerequisites = fs.readFileSync(
+    path.join(root, 'scripts', 'verify-build-prerequisites.js'),
+    'utf8'
+  );
+  const rustToolchain = fs.readFileSync(path.join(root, 'rust-toolchain.toml'), 'utf8');
+  const currentNode = '24.22.3';
+  const currentRust = '1.100.1';
+
+  for (const [name, workflow] of [
+    ['routine quality', quality],
+    ['manual cross-platform qualification', crossPlatform]
+  ]) {
+    assert.match(workflow, new RegExp('node-version:\\\\s*' + currentNode.replaceAll('.', '\\\\.'), 'g'), name + ' must pin Node.js ' + currentNode);
+    assert.match(workflow, new RegExp('toolchain:\\\\s*' + currentRust.replaceAll('.', '\\\\.'), 'g'), name + ' must pin Rust ' + currentRust);
+    assert.doesNotMatch(workflow, /24\\.22\\.2|1\\.99\\.1/, name + ' must not retain the superseded pins');
+  }
+
+  assert.match(prerequisites, /EXPECTED_NODE = ['"]24\\.22\\.3['"]/);
+  assert.match(prerequisites, /EXPECTED_RUST = ['"]1\\.100\\.1['"]/);
+  assert.match(rustToolchain, /^channel = "1\\.100\\.1"$/m);
+});
