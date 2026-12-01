@@ -15,9 +15,9 @@ const crossPlatformWorkflow = fs.readFileSync(
   'utf8'
 );
 
-test('routine quality checks run on a GitHub-hosted Mac runner', () => {
-  assert.ok(qualityWorkflow.includes('runs-on: macos-latest'));
-  assert.ok(qualityWorkflow.includes('  macos-arm64:'));
+test('routine quality checks run on GitHub-hosted Linux', () => {
+  assert.ok(qualityWorkflow.includes('runs-on: ubuntu-latest'));
+  assert.ok(qualityWorkflow.includes('  linux-x64:'));
   assert.ok(!qualityWorkflow.includes('  windows-x64:'));
   assert.ok(!qualityWorkflow.includes('  linux-x64:'));
 });
