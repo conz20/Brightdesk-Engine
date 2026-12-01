@@ -19,7 +19,7 @@ test('routine quality checks run on GitHub-hosted Linux', () => {
   assert.ok(qualityWorkflow.includes('runs-on: ubuntu-latest'));
   assert.ok(qualityWorkflow.includes('  linux-x64:'));
   assert.ok(!qualityWorkflow.includes('  windows-x64:'));
-  assert.ok(!qualityWorkflow.includes('  linux-x64:'));
+  assert.ok(!qualityWorkflow.includes('  macos-arm64:'));
 });
 
 test('Windows and Linux qualification is manual, not a required pull-request job', () => {
