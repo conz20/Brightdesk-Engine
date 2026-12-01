@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which self-hosted x64 runner is available?
+        description: Which GitHub-hosted platform should be qualified?
         required: true
         type: choice
         default: linux
@@ -23,8 +23,8 @@ concurrency:
 jobs:
   linux-x64:
     if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}
-    name: Native engine qualification on private Linux x64
-    runs-on: ["self-hosted", "Linux", "X64"]
+    name: Native engine qualification on GitHub-hosted Linux x64
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
@@ -33,15 +33,15 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Set up Node.js 24.22.2
+      - name: Set up Node.js 26.14.0
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 24.22.2
+          node-version: 26.14.0
 
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Verify toolchain and upstream source pin
@@ -76,8 +76,8 @@ jobs:
 
   windows-x64:
     if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}
-    name: Native engine qualification on private Windows x64
-    runs-on: ["self-hosted", "Windows", "X64"]
+    name: Native engine qualification on GitHub-hosted Windows x64
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
@@ -86,15 +86,15 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Set up Node.js 24.22.2
+      - name: Set up Node.js 26.14.0
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 24.22.2
+          node-version: 26.14.0
 
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Verify toolchain and upstream source pin

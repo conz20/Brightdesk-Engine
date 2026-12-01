@@ -15,8 +15,8 @@ const crossPlatformWorkflow = fs.readFileSync(
   'utf8'
 );
 
-test('routine quality checks stay on the available private Mac runner', () => {
-  assert.ok(qualityWorkflow.includes('runs-on: [self-hosted, macOS, ARM64]'));
+test('routine quality checks run on a GitHub-hosted Mac runner', () => {
+  assert.ok(qualityWorkflow.includes('runs-on: macos-latest'));
   assert.ok(qualityWorkflow.includes('  macos-arm64:'));
   assert.ok(!qualityWorkflow.includes('  windows-x64:'));
   assert.ok(!qualityWorkflow.includes('  linux-x64:'));
@@ -35,16 +35,16 @@ test('manual qualification defaults to Linux and offers one or both platforms', 
   assert.ok(crossPlatformWorkflow.includes('- both'));
 });
 
-test('Linux qualification is queued only for Linux or both selections', () => {
+test('GitHub-hosted Linux qualification is queued only for Linux or both selections', () => {
   assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}"));
   assert.ok(crossPlatformWorkflow.includes('  linux-x64:'));
-  assert.ok(crossPlatformWorkflow.includes('runs-on: ["self-hosted", "Linux", "X64"]'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: ubuntu-latest'));
 });
 
-test('Windows qualification is queued only for Windows or both selections', () => {
+test('GitHub-hosted Windows qualification is queued only for Windows or both selections', () => {
   assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}"));
   assert.ok(crossPlatformWorkflow.includes('  windows-x64:'));
-  assert.ok(crossPlatformWorkflow.includes('runs-on: ["self-hosted", "Windows", "X64"]'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: windows-latest'));
 });
 
 test('both OS jobs run the full native engine test sequence', () => {
