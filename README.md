@@ -40,7 +40,7 @@ Exactly ten customer products consume shared Brightdesk capabilities:
 
 ## Development
 
-Requirements: the pinned Rust 1.99.1 toolchain, Cargo, Node.js 24.22.2, a C++14-capable compiler and platform build tools.
+Requirements: the pinned Rust 1.100.1 toolchain, Cargo, Node.js 26.13.1 LTS, a C++14-capable compiler and platform build tools.
 
 ```sh
 git submodule update --init --recursive
@@ -52,7 +52,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --package brightdesk-language-native --release --locked
 ```
 
-The standard quality workflow runs automatically on the private self-hosted macOS ARM64 runner. It checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. See [Self-hosted runner setup from an Apple silicon Mac](docs/SELF_HOSTED_RUNNERS_MAC_UTM.md) for the free UTM emulation route and registration steps. No GitHub-hosted or paid runners are configured.
+The standard quality workflow runs on GitHub-hosted Ubuntu and checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. Routine checks do not depend on the owner's Mac or a private self-hosted runner.
 
 ## Engineering requirements
 

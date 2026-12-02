@@ -3,8 +3,8 @@
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 
-const EXPECTED_NODE = '24.22.2';
-const EXPECTED_RUST = '1.99.1';
+const EXPECTED_NODE = '26.13.1';
+const EXPECTED_RUST = '1.100.1';
 const EXPECTED_HUNSPELL = '15faca15532b34db3106d50f162e5edc2503d6d6';
 
 function run(command, args) {
