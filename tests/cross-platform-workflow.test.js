@@ -22,10 +22,10 @@ const prerequisiteChecker = fs.readFileSync(
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
 
 test('Node.js runtime pin is consistent across prerequisite checks, workflows and documentation', () => {
-  assert.match(prerequisiteChecker, /const EXPECTED_NODE = '26\\.14\\.0';/);
-  assert.equal((qualityWorkflow.match(/node-version: 26\\.14\\.0/g) || []).length, 1);
-  assert.equal((crossPlatformWorkflow.match(/node-version: 26\\.14\\.0/g) || []).length, 2);
-  assert.match(readme, /Node\\.js 26\\.14\\.0 LTS/);
+  assert.match(prerequisiteChecker, /const EXPECTED_NODE = '26\.14\.0';/);
+  assert.equal((qualityWorkflow.match(/node-version: 26\.14\.0/g) || []).length, 1);
+  assert.equal((crossPlatformWorkflow.match(/node-version: 26\.14\.0/g) || []).length, 2);
+  assert.match(readme, /Node\.js 26\.14\.0 LTS/);
 });
 
 test('routine quality checks run on GitHub-hosted Linux', () => {
