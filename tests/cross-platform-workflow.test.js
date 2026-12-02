@@ -15,6 +15,12 @@ const crossPlatformWorkflow = fs.readFileSync(
   'utf8'
 );
 
+const prerequisiteChecker = fs.readFileSync(
+  path.join(__dirname, '..', 'scripts', 'verify-build-prerequisites.js'),
+  'utf8'
+);
+const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+
 test('Node.js runtime pin is consistent across prerequisite checks, workflows and documentation', () => {
   assert.match(prerequisiteChecker, /const EXPECTED_NODE = '26\\.14\\.0';/);
   assert.equal((qualityWorkflow.match(/node-version: 26\\.14\\.0/g) || []).length, 1);
