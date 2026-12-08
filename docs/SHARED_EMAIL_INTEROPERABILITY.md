@@ -117,3 +117,11 @@ No production provider support may be claimed until OAuth app registration/verif
 - Google documents OAuth 2.0 authentication for IMAP, POP and SMTP, including SASL XOAUTH2: https://developers.google.com/workspace/gmail/imap/xoauth2-protocol
 - Google documents third-party email client support and the move away from password-only access: https://knowledge.workspace.google.com/admin/sync/set-up-gmail-with-a-third-party-email-client
 - Microsoft documents OAuth authentication for IMAP, POP and SMTP: https://learn.microsoft.com/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth
+
+## Runtime-location decision record — 8 December 2026
+
+The detailed option comparison and proposed owner decision are recorded in [ADR-001: Shared Brightdesk Email runtime location](ADR-001-SHARED-EMAIL-RUNTIME.md).
+
+**Proposed choice:** keep the canonical provider implementation in a separately isolated Node.js ESM package inside the existing private Brightdesk-Engine repository. The new package is not part of the existing Rust language/resource crates and has no direct Electron import. Each product vendors the exact reviewed runtime source and calls it through a thin, trusted main-process host adapter. Common-Libs remains provider-neutral schemas and pure validation; Design-System remains accessible compose/preview presentation only.
+
+This proposal deliberately does **not** claim that the runtime exists. The credential-vault, OAuth, attachment, provider-network, packaged-platform and cross-product account-sharing gates in ADR-001 must be accepted and then implemented/tested before any sender provider is advertised as supported. No secrets, OAuth registration, runtime dependency, general network permission, merge or release is included.
