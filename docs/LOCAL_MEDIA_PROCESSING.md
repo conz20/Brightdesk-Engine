@@ -1,6 +1,6 @@
 # Local media processing
 
-> **Status:** The first platform-neutral helper is implemented in `brightdesk-engine-core`: a MIME-to-canonical-extension map for common media and Office formats. Image decoding, signature inspection and resize operations remain proposals; this helper does not inspect bytes or validate content.
+> **Status:** Platform-neutral path and MIME helpers are implemented in `brightdesk-engine-core`. A dependency-free aspect-fit dimension planner is now implemented. Image byte inspection, bounded decoding and pixel resizing remain proposals; the current helpers do not inspect or transform image bytes.
 
 ## Purpose
 
@@ -37,3 +37,11 @@ The Engine does not own product file records, document schemas, attachments, sli
 ## Implementation gate
 
 Before adding dependencies or exported functions, inspect the current workspace and lockfile, write failing tests for invalid signatures, corrupt data, over-limit dimensions and resize geometry, then implement and run the repository's complete Rust and Node test commands.
+
+## Implemented helper: aspect-fit dimension planning
+
+The media_dimensions module exposes fit_dimensions(source_width, source_height, max_width, max_height). It calculates the largest integer dimensions that fit the complete image within the requested bounds while preserving the aspect ratio as closely as integer pixels allow. It never upscales, rejects zero source dimensions and zero target bounds, and uses integer arithmetic rather than floating-point scale comparisons.
+
+This is planning only. It does not inspect file signatures, decode source data, enforce decoded-pixel limits, resize pixels or write files. The caller must perform those operations through a bounded, format-aware local pipeline. The helper adds no image-decoding dependency.
+
+The fit calculation is adapted from a permissively licensed upstream image-resize helper; attribution and the selected MIT licence are recorded in THIRD_PARTY_NOTICES.md.

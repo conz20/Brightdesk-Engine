@@ -117,6 +117,7 @@ pub fn validate_relative_resource_path(path: &str) -> Result<(), ResourcePathErr
     Ok(())
 }
 
+pub mod media_dimensions;
 pub mod media_file_type;
 
 pub mod local_files;

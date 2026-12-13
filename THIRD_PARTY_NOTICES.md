@@ -67,3 +67,14 @@ This notice records the current upstream dependencies and their intended use. It
 The Brightdesk module provides regular-file and directory checks, regular-file byte size, bounded UTF-8 text reads and plain path formatting. It has been tightened to reject symlink file types and cap text reads at 64 MiB. It deliberately does not copy the upstream cross-device rename or best-effort deletion helpers, because their overwrite, copy/delete and swallowed-error semantics require separate product-specific safety decisions.
 
 The bounded reader's metadata check does not remove every possible filesystem race. Product callers must resolve files through their trusted local file service and must not treat this helper as a sandbox or archive-extraction boundary. No provider, account, cookie, network or branded user-interface code is included.
+
+
+## ArtCraft-derived aspect-fit dimension planning
+
+- Source release: storytold/artcraft, tag artcraft-v0.41.1, commit 07ebde1454d4bc99f0d9add90618fb4d871f6b1d.
+- Source file: crates/lib/files/images/src/resize_preserving_aspect.rs.
+- Brightdesk adaptation: crates/brightdesk-engine-core/src/media_dimensions.rs.
+- Copyright: Copyright (c) 2026 ArtCraft Team and the ArtCraft contributors.
+- Licence option selected: MIT OR Apache-2.0 source; Brightdesk uses the MIT option. The complete MIT notice is retained in licenses/artcraft-MIT.txt.
+
+The Brightdesk implementation contains only bounded integer geometry for fitting preview dimensions inside a maximum box. It does not copy the source image decoder or pixel-resize implementation, introduce a new image dependency, inspect untrusted media bytes, or allocate image buffers. The caller remains responsible for format validation, decoded-pixel limits and the actual local image operation.
