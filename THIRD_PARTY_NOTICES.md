@@ -50,3 +50,20 @@ The helper maps a caller-supplied MIME type to a canonical extension. It does no
 ## Release status
 
 This notice records the current upstream dependencies and their intended use. It does not constitute legal advice or production approval. No third-party language dictionary files are included in this commit. Dictionary packs remain individually blocked until their source, redistribution rights, attribution and engine compatibility have been approved.
+
+
+## Adapted local filesystem helpers
+
+- Source release: `storytold/artcraft`, tag `artcraft-v0.41.1`, commit `07ebde1454d4bc99f0d9add90618fb4d871f6b1d`.
+- Source files reviewed:
+  - `crates/lib/files/filesys/src/file_exists.rs`
+  - `crates/lib/files/filesys/src/directory_exists.rs`
+  - `crates/lib/files/filesys/src/file_size.rs`
+  - `crates/lib/files/filesys/src/path_to_string.rs`
+  - `crates/lib/files/filesys/src/read_to_trimmed_string.rs`
+- Brightdesk adaptation: `crates/brightdesk-engine-core/src/local_files.rs`.
+- Licence option selected: MIT; full notice already retained in `licenses/artcraft-MIT.txt`.
+
+The Brightdesk module provides regular-file and directory checks, regular-file byte size, bounded UTF-8 text reads and plain path formatting. It has been tightened to reject symlink file types and cap text reads at 64 MiB. It deliberately does not copy the upstream cross-device rename or best-effort deletion helpers, because their overwrite, copy/delete and swallowed-error semantics require separate product-specific safety decisions.
+
+The bounded reader's metadata check does not remove every possible filesystem race. Product callers must resolve files through their trusted local file service and must not treat this helper as a sandbox or archive-extraction boundary. No provider, account, cookie, network or branded user-interface code is included.
