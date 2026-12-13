@@ -1,10 +1,16 @@
 # Local media processing
 
-> **Status:** Proposed native capability boundary. No new Rust crate or exported N-API function is introduced by this document alone.
+> **Status:** The first platform-neutral helper is implemented in `brightdesk-engine-core`: a MIME-to-canonical-extension map for common media and Office formats. Image decoding, signature inspection and resize operations remain proposals; this helper does not inspect bytes or validate content.
 
 ## Purpose
 
 Brightdesk Engine may provide shared native operations for products that handle local images and other user-selected files. The Engine is the place for CPU-intensive, format-sensitive work when a native implementation is justified; product interfaces and product data models remain outside it.
+
+## Implemented helper
+
+`brightdesk_engine_core::media_file_type::FileExtension` maps a MIME value that has already been established by a trusted caller to a canonical file extension. It includes the media mappings adapted from ArtCraft's MIME extension enum and adds common Office/OpenDocument, PDF, CSV and text formats. It normalises ASCII case and ignores optional MIME parameters.
+
+This helper is deliberately not a content sniffer. Do not infer trust from a filename or MIME value, and do not use this map as a security boundary. The caller must still inspect file signatures and use a bounded, format-aware decoder before accepting or processing a file.
 
 ## Candidate operations
 

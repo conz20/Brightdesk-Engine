@@ -36,6 +36,17 @@ The exact transitive crate licence inventory must be generated from the checked-
 
 The exact transitive crate licence inventory must be generated from the checked-in Cargo lockfile and reviewed before distribution.
 
+## ArtCraft-derived MIME-to-extension mapping
+
+- Source project: ArtCraft (Storytold), tag `artcraft-v0.41.1`, commit `07ebde1454d4bc99f0d9add90618fb4d871f6b1d`.
+- Source file: `crates/lib/files/mimetypes/src/mimetype_info/file_extension.rs` (source blob `2aa1825d864372ac09e1c6dd714c1e8195b45a0c`).
+- Brightdesk file: `crates/brightdesk-engine-core/src/media_file_type.rs`.
+- The Brightdesk module is adapted and extended with common Microsoft Office/OpenDocument, PDF, CSV and text document MIME mappings, and case/parameter normalisation.
+- ArtCraft source code is dual-licensed MIT OR Apache-2.0. Brightdesk uses the MIT option for this adaptation; the complete original MIT notice is retained in `licenses/artcraft-MIT.txt`.
+- ArtCraft's names, logos, account flows, provider APIs and remote services are not included.
+
+The helper maps a caller-supplied MIME type to a canonical extension. It does not sniff file bytes, validate file contents or prove that an extension is safe. Callers must use a separately verified local content-identification/decoding path and must not treat this mapping as a security boundary.
+
 ## Release status
 
 This notice records the current upstream dependencies and their intended use. It does not constitute legal advice or production approval. No third-party language dictionary files are included in this commit. Dictionary packs remain individually blocked until their source, redistribution rights, attribution and engine compatibility have been approved.
