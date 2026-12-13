@@ -37,3 +37,14 @@ The Engine does not own product file records, document schemas, attachments, sli
 ## Implementation gate
 
 Before adding dependencies or exported functions, inspect the current workspace and lockfile, write failing tests for invalid signatures, corrupt data, over-limit dimensions and resize geometry, then implement and run the repository's complete Rust and Node test commands.
+
+## Additional filesystem utility review (not imported)
+
+The following source files were inspected from the tagged release:
+
+- `crates/lib/files/filesys/src/rename_across_devices.rs` (blob `13c53b84ed08a76759ffc814a72969852d472328`): attempts a normal rename, then handles the cross-device error by copying to the destination and deleting the source. Its documentation explicitly says it overwrites an existing destination. The fallback does not provide the no-overwrite atomic install and read-back integrity contract required for Brightdesk resource replacement, so it is not imported.
+- `crates/lib/files/filesys/src/file_size.rs` (blob `f657eb4ea147535b972bf28b5748ffe8665f4056`): calls `std::fs::metadata`, which follows a symlink. Its subsequent symlink test therefore cannot reliably distinguish the link from its target. Brightdesk uses `symlink_metadata` in its local-file helper instead.
+- `crates/lib/files/filesys/src/file_deletion/safe_delete_files_and_directories.rs` (blob `75503bdba8066e5a3ec3283048a8cecc673c1ffc`): is deliberately infallible and logs errors while continuing through recursive deletion. That is not an appropriate contract for preserving the user's current files or recovery data.
+- `crates/lib/files/filesys/src/recursively_find_file_by_name.rs` (blob `5b93eee0dfe7ef8a8c71e5f885bd62d67cb1aae4`) and `filename_concat.rs` (blob `40d7ca8966df772d7ec4ae48dba6dc838644e26e`) are narrow lookup/path-string helpers, not a safe archive extraction or path containment layer.
+
+Brightdesk Engine's existing `crates/brightdesk-engine-core/src/local_files.rs` already checks with `symlink_metadata`, rejects symlinks for file sizing/reading, returns explicit I/O errors and bounds text reads. No replacement filesystem code was copied from these upstream modules.
