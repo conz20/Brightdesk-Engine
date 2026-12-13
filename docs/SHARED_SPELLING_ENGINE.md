@@ -122,7 +122,7 @@ No legal clearance is claimed here. The final release process must include the e
 
 ## Production approval gates still outstanding
 
-1. Generate and commit a reproducible `Cargo.lock` using the required Rust toolchain.
+1. Keep the committed `Cargo.lock` synchronized with reviewed dependency changes. Regenerate it only when Cargo manifests change, using the pinned Rust toolchain; review the lockfile diff and run all normal validation with `--locked`. Generate and review the complete package-by-package transitive licence inventory from the exact committed lockfile before distribution.
 2. Compile and test the engine with the pinned upstream Hunspell source on Windows, macOS (Intel and Apple Silicon) and Linux.
 3. Run the actual synthetic fixture tests and security tests on all supported targets.
 4. Extend real-dictionary compatibility testing to Windows, macOS Intel and Linux; qualify each candidate using its exact source files, locale, encoding, licence and attribution evidence.
