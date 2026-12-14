@@ -1,6 +1,6 @@
 # Microsoft Excel ↔ GridCraft workbook interchange
 
-**Status:** local XLSX byte-buffer adapter implemented in the matching Brightdesk Sheets draft; exact-head tests pending.
+**Status:** local XLSX byte-buffer adapter implemented and covered by the matching Brightdesk Sheets exact-head test workflow; Engine native build remains unverified.
 **Owner of file-format boundary:** Brightdesk Sheets (existing ExcelJS dependency).
 **Calculation implementation:** selected GridCraft crates behind this Brightdesk Engine repository's in-memory API.
 **Initial format:** ordinary local XLSX workbooks.
@@ -44,4 +44,4 @@ ExcelJS round trips preserve the supported structures represented by ExcelJS, bu
 
 ## Verification boundary
 
-The Engine API and Rust implementation remain calculation-only. Its exact-head Rust build and test suite still require a runner-backed success; the previous workflow attempt failed before runner allocation. The Sheets bridge's exact-head Node tests also require a passing GitHub Actions run. Packaged native calculation remains disabled until dependency/licence review, deterministic resource budgeting, offline checks and platform qualification on Windows, macOS and Linux all pass.
+The Engine API and Rust implementation remain calculation-only. The matching Brightdesk Sheets PR #88 passed its current exact-head workflow #878 (`49219939290`): 444 tests, 442 passed, 0 failed and 2 skipped. Its Excel–GridCraft bridge, fallback, unsupported-workbook handling and date-system checks are included. The Engine's exact-head Rust build and test suite still require a runner-backed success; run #208 (`49220856345`) failed before runner allocation (`runner_id: 0`, no steps). Packaged native calculation remains disabled until Engine compile/test/Clippy/Node-API checks, dependency/licence review, deterministic resource budgeting, offline checks and platform qualification on Windows, macOS and Linux all pass.
