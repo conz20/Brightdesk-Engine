@@ -125,6 +125,6 @@ The GridCraft submodule is a reproducible source reference, not by itself an app
 
 ## Current verification status
 
-The code and focused tests are present on the draft integration branch, but the latest GitHub Actions job failed before the runner was assigned (`runner_id: 0`, no steps). No Rust compilation, formatting, Clippy, Engine unit-test or Node-API smoke-test result is claimed for this spreadsheet branch yet. The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-Sheets/pull/88) carries the optional host/client and the product-side fallback.
+The code and focused tests are present on the draft integration branch. The Linux quality workflow and manual Linux qualification job are now pinned to GitHub-hosted Ubuntu 24.04, but the latest PR workflow still failed before runner assignment (`runner_id: 0`, no steps). No Rust compilation, formatting, Clippy, Engine unit-test or Node-API smoke-test result is claimed for this spreadsheet branch yet. The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-Sheets/pull/88) carries the optional host/client, matching formula pre-checks and product-side fallback.
 
 No production dependency, customer-facing activation or release is approved by this proposal.
