@@ -55,6 +55,10 @@ A supplied `gridcraft-0.20.0.zip` was checked against upstream. Its archive comm
 
 The current submodule pin remains `a13d6261ae6585032c7150415f3609950eda4cc7` (upstream `main`, 12 December 2026). GitHub reports the two histories as diverged, so the release ZIP must not silently replace or be overlaid onto the pinned submodule. The Sheets source-intake PR already preserves the pinned `a13d...` source tree, with its own original licence texts and notices. No duplicate archive or second GridCraft source tree is added here.
 
+## Rust minimum version alignment
+
+The Brightdesk Engine workspace minimum is raised to **Rust 1.95** for this branch because the pinned GridCraft source workspace declares Rust 1.95 and edition 2024. The repository's pinned toolchain remains Rust 1.100.1, which is above this minimum. This makes the workspace package metadata accurately describe the minimum required by the new spreadsheet-engine dependency; it does not change the approved toolchain or enable native calculation in customer builds.
+
 ## Proposed GridCraft integration boundary in Brightdesk Engine
 
 The intended location for future reusable spreadsheet functionality is a new Brightdesk-owned Rust engine crate in this repository, with a separate native adapter, for example:
