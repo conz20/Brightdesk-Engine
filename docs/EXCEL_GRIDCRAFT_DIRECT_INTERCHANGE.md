@@ -1,60 +1,47 @@
-# Direct Microsoft Excel ↔ GridCraft XLSX adapter
+# Microsoft Excel ↔ GridCraft workbook interchange
 
-**Status:** planned follow-on to the calculation-only adapter. No runtime API or product activation is included in Brightdesk Engine PR #27.
-**Purpose:** provide the third, independent two-way edge in the Brightdesk Sheets / Excel / GridCraft topology.
-**Initial format:** local .xlsx workbook packages.
+**Status:** local XLSX byte-buffer adapter implemented in the matching Brightdesk Sheets draft; exact-head tests pending.
+**Owner of file-format boundary:** Brightdesk Sheets (existing ExcelJS dependency).
+**Calculation implementation:** selected GridCraft crates behind this Brightdesk Engine repository's in-memory API.
+**Initial format:** ordinary local XLSX workbooks.
 
 ## Peer connection
 
-This adapter allows Excel and GridCraft to exchange workbook files directly, without a live Brightdesk Sheets session:
+Excel and GridCraft interoperate through a workbook-file path:
 
-- Excel → GridCraft: Excel saves an .xlsx workbook; a local Engine byte-buffer API passes it to GridCraft's XLSX reader.
-- GridCraft → Excel: GridCraft serializes its workbook model as an .xlsx package; Excel opens the generated file.
+1. Microsoft Excel saves an XLSX workbook.
+2. Brightdesk Sheets reads the workbook bytes with its existing ExcelJS dependency and maps supported cell inputs, worksheets and formulas into the Brightdesk-owned versioned calculation request.
+3. The request crosses the existing Brightdesk Engine Node-API calculation contract. The Engine runs the selected GridCraft calculation/model implementation locally.
+4. Sheets compares the complete returned result with its JavaScript calculator. It rejects every native result that differs or contains missing/extra cells.
+5. If exact parity passes, ExcelJS writes the verified values into formula cached results and produces an XLSX buffer that Excel can open.
 
-This is a peer-to-peer document interchange connection. It is not remote control of the Excel process, not a call to Microsoft's private Excel calculation engine, and not an online Office service. No Microsoft account, Microsoft 365, COM automation or cloud connection is required.
+This is a **file-level two-way connection** between Excel workbooks and GridCraft calculation results. It is hosted by Brightdesk Sheets' local main process; it is not a direct API into the Excel application, and it does not use Microsoft's private Excel calculation engine, Office COM automation, Microsoft Graph, Microsoft 365, cloud services or network processing.
 
-## Pinned source capability
+## Why Engine does not parse XLSX directly
 
-GridCraft source is pinned to a13d6261ae6585032c7150415f3609950eda4cc7. Its gridcraft-xlsx crate provides public byte-oriented entry points:
+This Engine's responsibility is the bounded, in-memory calculation contract. It accepts Brightdesk-owned JSON DTOs and returns typed calculation results; it does not receive file paths or file bytes.
 
-- read_xlsx(bytes: &[u8]) reads XLSX package bytes into a GridCraft Workbook and ReadReport.
-- write_xlsx(workbook: &Workbook) writes a GridCraft workbook to XLSX bytes.
+The pinned GridCraft source has a separate gridcraft-xlsx crate, but that crate's dependency graph includes Git-sourced craft-* packages. Those packages are deliberately excluded from Brightdesk Engine's selected Cargo closure. Adding them would undo the dependency isolation already enforced by the Engine lockfile checks.
 
-The crate documentation states that these file-format entry points operate on byte slices and do not access the filesystem. The source APIs are confirmed by inspection, but the Brightdesk Engine calculation adapter does not currently depend on gridcraft-xlsx.
+Brightdesk Sheets therefore uses ExcelJS, already present in its approved npm dependency set, for both XLSX read and write. The selected GridCraft calculation/model crates remain behind this Engine API. No new Cargo source dependency or remote runtime service is introduced.
 
-## Proposed Engine boundary
+## Current Sheets implementation
 
-The follow-on adapter should expose Brightdesk-owned operations through the separate Node-API addon, for example:
+The matching Brightdesk Sheets PR #88 adds:
 
-- inspectXlsxWorkbook(bytes) → a versioned, bounded workbook summary plus read warnings;
-- calculateXlsxWorkbook(bytes) → an explicit result object containing an XLSX byte buffer, calculation summary and read warnings;
-- exportXlsxWorkbook(requestJson) → an XLSX byte buffer generated from a validated Brightdesk workbook DTO.
+- src/excel-gridcraft-bridge.js: byte-buffer adapter that bounds file size, worksheet count, grid dimensions and workbook area; converts supported ExcelJS cells into a versioned Brightdesk calculation snapshot; submits that snapshot to the local Engine host; validates the typed result; checks exact cell-by-cell parity with Brightdesk's JavaScript formula calculator; and writes verified cached formula results to a new XLSX buffer.
+- Main-process wiring for XLSX open and export. Open/inspection never modifies the source file. Export starts with the ordinary Brightdesk workbook export and replaces it with bridge output only when every verification gate succeeds.
+- Renderer-side parity verification before using a returned calculation as the displayed result.
+- Regression tests for two-sheet cross-worksheet formula exchange, SUM and AVERAGE result caches, date-system and style preservation, formula mismatch rejection, unsupported formulas and byte-size limits.
 
-These names are proposals, not current exported functions. GridCraft model structs must remain private. The adapter should not accept filesystem paths or perform file I/O itself; the caller owns local file selection and saving.
+## Initial scope and limits
 
-## First proof scope
+Only ordinary XLSX files are sent through this bridge. Macro-enabled XLSM, VBA execution, external links, embedded scripts, data connections and unsupported workbook parts are excluded.
 
-Use ordinary .xlsx files only. Initial checks should cover:
+The current formula pilot is limited to 512 formula cells, 65,536 combined UTF-16 formula-source units, 1,000,000 referenced worksheet cells and 250,000 cells per formula range. It admits basic arithmetic plus SUM, AVERAGE, MIN, MAX, COUNT and COUNTA. The bridge uses the existing 50 MiB file boundary, 256-worksheet cap and 250,000-cell workbook-area limit.
 
-- multi-worksheet files and supported cross-sheet references;
-- values, formulas, spreadsheet errors and blanks;
-- Excel 1900 and 1904 date systems;
-- basic arithmetic and SUM, AVERAGE, MIN, MAX, COUNT and COUNTA;
-- number formats and a small selected set of styles and tables;
-- open → calculate → export → reopen in both directions;
-- malformed files, oversized packages, decompression limits, timeouts and worker failure.
+ExcelJS round trips preserve the supported structures represented by ExcelJS, but this adapter does not claim full fidelity for every Excel extension or unsupported workbook part. Any formula/result mismatch, unsupported value, malformed response or unavailable engine leaves Brightdesk's ordinary JavaScript path and export available.
 
-Macro-enabled .xlsm, VBA, external links, Power Query/data connections, embedded scripts and unsupported formula families remain excluded from this first proof. Do not execute workbook-provided code.
+## Verification boundary
 
-## Dependency and qualification gates
-
-1. Add gridcraft-xlsx only after reviewing its complete transitive dependency graph, Cargo.lock changes, source provenance, third-party notices and licences.
-2. Build the selected GridCraft crate closure with the approved Rust 1.100.1 toolchain and the pinned GridCraft source. Do not assume the current seven-crate calculation set already includes the XLSX parser/writer.
-3. Add Rust tests for read/write round trips, preserved workbook fields, parser warnings, malformed files and resource limits.
-4. Add Node-API tests for bounded byte input/output, malformed buffers, errors and no filesystem/network access.
-5. Use ExcelJS-generated files as automated fixtures and perform final manual open/save checks using actual Microsoft Excel. ExcelJS passing tests are not proof of Microsoft Excel application compatibility.
-6. Complete offline package smoke tests on Windows, macOS and Linux before enabling any packaged feature.
-
-## Relation to the current PR
-
-Brightdesk Engine PR #27 remains the bounded in-memory calculation API and Node-API adapter. This document records the additional pairwise XLSX connector needed to complete the full three-way topology; it does not claim that connector is implemented or production-approved.
+The Engine API and Rust implementation remain calculation-only. Its exact-head Rust build and test suite still require a runner-backed success; the previous workflow attempt failed before runner allocation. The Sheets bridge's exact-head Node tests also require a passing GitHub Actions run. Packaged native calculation remains disabled until dependency/licence review, deterministic resource budgeting, offline checks and platform qualification on Windows, macOS and Linux all pass.

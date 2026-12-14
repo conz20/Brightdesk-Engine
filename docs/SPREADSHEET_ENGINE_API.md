@@ -54,21 +54,23 @@ The Sheets JavaScript bridge and workbook mapping are still to be connected. The
 
 XLSX import/export, CSV/file handling, charts, printing, clipboard, automation, upstream desktop/web UI, updater, MCP, PDF writer and package/release workflows are not included in this calculation boundary. Printing continues through Brightdesk's shared Printing repository and Sheets' own print settings.
 
-## Direct Microsoft Excel ↔ GridCraft XLSX peer link
+## Microsoft Excel ↔ GridCraft XLSX file adapter (owned by Brightdesk Sheets)
 
-**Status:** planned follow-on; not implemented by this calculation-only PR.
+**Status:** the local XLSX byte-buffer adapter is implemented in the matching Brightdesk Sheets draft branch. This Engine repository remains the calculation-only API.
 
-The required three-way product topology has three two-way peer edges. The direct Excel–GridCraft edge is a local XLSX workbook interchange path and does not require a running Brightdesk Sheets session:
+The Excel–GridCraft peer connection is hosted by Brightdesk Sheets' local main process:
 
-- Excel-authored .xlsx bytes are read by GridCraft's XLSX parser.
-- GridCraft workbook bytes are written as .xlsx and can be opened by Excel.
-- Brightdesk Sheets has its own separate Excel-compatible XLSX connection and its own separate in-memory calculation connection to GridCraft.
+- Excel-authored XLSX bytes are read and normalized by the existing ExcelJS dependency in Brightdesk Sheets.
+- Sheets sends the supported workbook values and formulas through this Engine's versioned in-memory calculation DTO.
+- This Engine validates the request and runs the selected GridCraft calculation/model implementation.
+- Brightdesk Sheets compares every returned cell with its own JavaScript calculator. Only a complete exact match can be used.
+- ExcelJS writes verified formula cached results into an XLSX byte buffer that can be opened by Microsoft Excel.
 
-The pinned GridCraft source exposes byte-oriented XLSX entry points in its gridcraft-xlsx crate: read_xlsx(bytes) and write_xlsx(workbook). These APIs are present in source, but gridcraft-xlsx is **not** a dependency of the current Brightdesk Engine calculation adapter. The current API deliberately receives and returns in-memory calculation DTOs only.
+The Engine receives no file handles, filesystem paths or XLSX byte buffers through the calculation API. It remains a local in-memory calculation boundary with no file or network access.
 
-The follow-on implementation must add an explicitly reviewed XLSX adapter and bounded Node-API byte-buffer operations. It must review the full dependency and licence closure, enforce compressed and decompressed input limits, surface GridCraft read warnings, validate calculation budgets before recalculation, and avoid executing macros, external links, scripts or data connections. The first proof is ordinary .xlsx only; macro-enabled .xlsm and VBA are out of scope.
+The upstream GridCraft gridcraft-xlsx crate is intentionally **not** added to this Engine workspace. Its dependency closure includes Git-sourced craft-* packages, which are outside the selected, no-Git-source calculation dependency policy. ExcelJS already exists in Brightdesk Sheets and owns the XLSX format boundary; GridCraft remains the selected calculation implementation behind the Engine DTO.
 
-See the [direct Excel–GridCraft interchange design](EXCEL_GRIDCRAFT_DIRECT_INTERCHANGE.md) for the peer contract and acceptance checks. A source-level API inspection is not proof that the Engine bridge builds or that Microsoft Excel compatibility has passed. Do not mark this edge complete until exact-head Rust tests, byte-buffer Node-API tests, fixture round trips and native platform qualification pass.
+The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-Sheets/pull/88) contains the local file adapter, open/export integration, exact-parity fallback and regression tests. This is file-level workbook interoperability, not live control of the Excel process or a call to Microsoft's private Excel calculation engine.
 
 ## Verification state
 
