@@ -25,7 +25,7 @@ No Hunspell source files have been copied into Brightdesk's own implementation o
 - Licence: Unicode-3.0 (see the crate's packaged licence and upstream repository notices).
 - Purpose: compiled Unicode and complex-script word segmentation.
 
-The exact transitive crate licence inventory must be generated from the checked-in Cargo lockfile and reviewed before distribution. The Cargo lockfile for this workspace has not yet been generated.
+The workspace `Cargo.lock` is committed and contains 67 package entries at the reviewed main-branch revision. The complete transitive licence inventory has not yet been generated or reviewed. Before distribution, produce a package-by-package inventory from the locked graph, including platform-specific, build-time and procedural-macro packages; retain each package's exact licence evidence and notices; and verify redistribution obligations.
 
 ## Rust C/C++ build helper
 
@@ -34,7 +34,7 @@ The exact transitive crate licence inventory must be generated from the checked-
 - Upstream: https://github.com/rust-lang/cc-rs
 - Licence: MIT OR Apache-2.0.
 
-The exact transitive crate licence inventory must be generated from the checked-in Cargo lockfile and reviewed before distribution.
+The committed lockfile is not a substitute for package-by-package licence review. Include all locked transitive and target-specific dependencies in the distribution inventory.
 
 ## ArtCraft-derived MIME-to-extension mapping
 
