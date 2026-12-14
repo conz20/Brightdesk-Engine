@@ -80,7 +80,7 @@ The addon performs no filesystem, network, telemetry, account, cloud-sync, updat
 - Do not apply native results solely because the response JSON is syntactically valid. A native-enabled operation must be covered by explicit parity fixtures.
 - Dynamic-array results are represented by the Engine DTO, but the current Sheets grid does not render spill ranges. The Sheets client therefore keeps such workbooks on the JavaScript path.
 - The current Sheets client excludes Brightdesk formula modules/named ranges from the native request. These require a deliberate mapping before native calculation can handle them.
-- The current Sheets client sends the Excel 1900 date system. Sheets XLSX import must preserve and map the workbook's 1904 date-system flag before those workbooks can use the native path safely.
+- The matching Sheets draft PR #88 preserves ExcelJS `workbook.properties.date1904` as the Brightdesk workbook `dateSystem`, restores it on XLSX export, and sends `excel_1900` or `excel_1904` through this DTO. Its regression tests are pending the latest exact-head CI result; do not treat either date-system route as release-approved until import, calculation and re-export fixtures pass.
 
 ## Compatibility requirements
 
