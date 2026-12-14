@@ -59,7 +59,7 @@ cargo build --package brightdesk-spreadsheet-native --release --locked
 node scripts/run-spreadsheet-native-addon-tests.js
 ```
 
-The standard quality workflow runs on GitHub-hosted Ubuntu and checks the pinned source, Rust workspace, native Node-API build and real English (Australia) dictionary. Windows x64 and Linux x64 qualification is kept in a separate manual workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. Routine checks do not depend on the owner's Mac or a private self-hosted runner.
+The standard quality workflow and manual Linux qualification job use the pinned GitHub-hosted Ubuntu 24.04 LTS image; the Windows qualification job uses the GitHub-hosted Windows runner. These workflows check the pinned source, Rust workspace, native Node-API builds and the real English (Australia) dictionary. Windows x64 and Linux x64 qualification remains in a separate manual workflow (`language-engine-cross-platform.yml`) with a Linux/Windows/both selector. Routine checks do not depend on the owner's Mac or a private self-hosted runner.
 
 ## Engineering requirements
 
