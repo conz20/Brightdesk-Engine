@@ -54,6 +54,22 @@ The Sheets JavaScript bridge and workbook mapping are still to be connected. The
 
 XLSX import/export, CSV/file handling, charts, printing, clipboard, automation, upstream desktop/web UI, updater, MCP, PDF writer and package/release workflows are not included in this calculation boundary. Printing continues through Brightdesk's shared Printing repository and Sheets' own print settings.
 
+## Direct Microsoft Excel ↔ GridCraft XLSX peer link
+
+**Status:** planned follow-on; not implemented by this calculation-only PR.
+
+The required three-way product topology has three two-way peer edges. The direct Excel–GridCraft edge is a local XLSX workbook interchange path and does not require a running Brightdesk Sheets session:
+
+- Excel-authored .xlsx bytes are read by GridCraft's XLSX parser.
+- GridCraft workbook bytes are written as .xlsx and can be opened by Excel.
+- Brightdesk Sheets has its own separate Excel-compatible XLSX connection and its own separate in-memory calculation connection to GridCraft.
+
+The pinned GridCraft source exposes byte-oriented XLSX entry points in its gridcraft-xlsx crate: read_xlsx(bytes) and write_xlsx(workbook). These APIs are present in source, but gridcraft-xlsx is **not** a dependency of the current Brightdesk Engine calculation adapter. The current API deliberately receives and returns in-memory calculation DTOs only.
+
+The follow-on implementation must add an explicitly reviewed XLSX adapter and bounded Node-API byte-buffer operations. It must review the full dependency and licence closure, enforce compressed and decompressed input limits, surface GridCraft read warnings, validate calculation budgets before recalculation, and avoid executing macros, external links, scripts or data connections. The first proof is ordinary .xlsx only; macro-enabled .xlsm and VBA are out of scope.
+
+See the [direct Excel–GridCraft interchange design](EXCEL_GRIDCRAFT_DIRECT_INTERCHANGE.md) for the peer contract and acceptance checks. A source-level API inspection is not proof that the Engine bridge builds or that Microsoft Excel compatibility has passed. Do not mark this edge complete until exact-head Rust tests, byte-buffer Node-API tests, fixture round trips and native platform qualification pass.
+
 ## Verification state
 
 The Rust crates include regression tests for arithmetic, formula dependencies, cross-sheet references, dynamic-array spills, formula errors, invalid and duplicate cells/sheets, text and cell limits, API version rejection, and native JSON round-tripping. The GitHub-hosted Engine job has repeatedly failed before runner assignment (no steps or logs), so no successful Rust build, test, formatting or Clippy result is claimed yet. Production approval remains **NOT GRANTED**.
