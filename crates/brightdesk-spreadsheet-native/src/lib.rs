@@ -3,7 +3,7 @@
 //! The bridge accepts and returns versioned JSON. It performs no file or network access.
 
 use brightdesk_spreadsheet_engine::{
-    CalculationRequest, MAX_REQUEST_BYTES, SPREADSHEET_ENGINE_API_VERSION, calculate,
+    CalculationRequest, MAX_REQUEST_BYTES, SPREADSHEET_ENGINE_API_VERSION, SpreadsheetDateSystem, calculate,
 };
 use napi_derive::napi;
 
@@ -81,6 +81,23 @@ mod tests {
     #[test]
     fn bridge_rejects_malformed_json_without_exposing_a_partial_result() {
         assert!(calculate_workbook("{not json}".to_owned()).is_err());
+    }
+
+
+    #[test]
+    fn calculation_request_preserves_exact_excel_date_system_wire_names() {
+        let request_json = r#"{
+            "api_version": 1,
+            "date_system": "excel_1904",
+            "worksheets": [{ "name": "Dates", "cells": [] }]
+        }"#;
+        let request: CalculationRequest = serde_json::from_str(request_json)
+            .expect("the Sheets excel_1904 contract value must deserialize");
+
+        assert_eq!(request.date_system, SpreadsheetDateSystem::Excel1904);
+        let serialized = serde_json::to_string(&request)
+            .expect("the date-system request must serialize");
+        assert!(serialized.contains("\"date_system\":\"excel_1904\""));
     }
 
     #[test]
