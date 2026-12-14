@@ -40,8 +40,8 @@ concurrency:
 
 jobs:
   linux-x64:
-    name: Rust, Hunspell and Node-API on GitHub-hosted Linux
-    runs-on: ubuntu-22.04
+    name: Rust, Hunspell and Node-API on GitHub-hosted Windows
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
