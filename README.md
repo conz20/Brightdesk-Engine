@@ -1,5 +1,8 @@
 # Brightdesk Engine
 
+> **Portfolio contract:** This repository follows the [Brightdesk Portfolio Charter](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/BRIGHTDESK_PORTFOLIO_CHARTER.md) alongside its repository-specific requirements.
+
+
 Shared native and language-processing foundations for the private Brightdesk ecosystem.
 
 ## Current implementation
