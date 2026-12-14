@@ -1,0 +1,16 @@
+[package]
+name = "brightdesk-spreadsheet-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Brightdesk-owned offline spreadsheet calculation boundary"
+
+[dependencies]
+gridcraft-calc = { path = "../../vendor/upstream/gridcraft/crates/calc", version = "0.20.0" }
+gridcraft-core = { path = "../../vendor/upstream/gridcraft/crates/core", version = "0.20.0" }
+gridcraft-model = { path = "../../vendor/upstream/gridcraft/crates/model", version = "0.20.0" }
+serde = { version = "1.0.229", features = ["derive"] }
+
+[lints]
+workspace = true

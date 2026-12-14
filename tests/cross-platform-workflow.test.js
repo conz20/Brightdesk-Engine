@@ -69,6 +69,8 @@ test('both OS jobs run the full native engine test sequence', () => {
     'cargo clippy --workspace --all-targets --locked -- -D warnings',
     'cargo build --package brightdesk-language-native --release --locked',
     'node scripts/run-native-addon-tests.js',
+    'cargo build --package brightdesk-spreadsheet-native --release --locked',
+    'node scripts/run-spreadsheet-native-addon-tests.js',
   ]) {
     assert.equal(crossPlatformWorkflow.split(command).length - 1, 2, command + ' must run on both OS jobs');
   }

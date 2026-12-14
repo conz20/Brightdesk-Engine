@@ -1,0 +1,241 @@
+use super::*;
+
+fn request(worksheets: Vec<WorksheetInput>) -> CalculationRequest {
+    CalculationRequest {
+        api_version: SPREADSHEET_ENGINE_API_VERSION,
+        date_system: SpreadsheetDateSystem::Excel1900,
+        worksheets,
+    }
+}
+
+fn worksheet(name: &str, cells: Vec<CellInput>) -> WorksheetInput {
+    WorksheetInput { name: name.to_owned(), cells }
+}
+
+fn cell(row: u32, column: u32, input: &str) -> CellInput {
+    CellInput { row, column, input: input.to_owned() }
+}
+
+fn value_at<'a>(
+    result: &'a CalculationResult,
+    worksheet_name: &str,
+    row: u32,
+    column: u32,
+) -> &'a CellValue {
+    result
+        .worksheets
+        .iter()
+        .find(|sheet| sheet.name == worksheet_name)
+        .and_then(|sheet| {
+            sheet
+                .cells
+                .iter()
+                .find(|value| value.row == row && value.column == column)
+        })
+        .map(|value| &value.value)
+        .expect("calculated cell should be present")
+}
+
+#[test]
+fn calculates_arithmetic_and_formula_dependencies() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![cell(0, 0, "4"), cell(0, 1, "=A1*3")],
+    )]))
+    .expect("calculation should succeed");
+
+    assert_eq!(
+        value_at(&result, "Sheet1", 0, 1),
+        &CellValue::Number { value: 12.0 }
+    );
+}
+
+#[test]
+fn calculates_references_across_worksheets() {
+    let result = calculate(request(vec![
+        worksheet("Inputs", vec![cell(0, 0, "6")]),
+        worksheet("Summary", vec![cell(0, 0, "=Inputs!A1*2")]),
+    ]))
+    .expect("cross-sheet calculation should succeed");
+
+    assert_eq!(
+        value_at(&result, "Summary", 0, 0),
+        &CellValue::Number { value: 12.0 }
+    );
+}
+
+#[test]
+fn returns_spilled_dynamic_array_values_as_individual_cells() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![cell(0, 0, "=SEQUENCE(3)")],
+    )]))
+    .expect("dynamic-array calculation should succeed");
+
+    assert_eq!(
+        value_at(&result, "Sheet1", 1, 0),
+        &CellValue::Number { value: 2.0 }
+    );
+    assert_eq!(
+        value_at(&result, "Sheet1", 2, 0),
+        &CellValue::Number { value: 3.0 }
+    );
+}
+
+#[test]
+fn returns_spreadsheet_errors_using_stable_text_codes() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![cell(0, 0, "=1/0")],
+    )]))
+    .expect("formula errors should be returned as cell values");
+
+    assert_eq!(
+        value_at(&result, "Sheet1", 0, 0),
+        &CellValue::Error {
+            value: "#DIV/0!".to_owned()
+        }
+    );
+}
+
+#[test]
+fn rejects_duplicate_cell_coordinates() {
+    let error = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![cell(0, 0, "1"), cell(0, 0, "2")],
+    )]))
+    .expect_err("duplicate input cells must be rejected");
+
+    assert!(matches!(
+        error,
+        SpreadsheetEngineError::DuplicateCell {
+            worksheet,
+            row: 0,
+            column: 0
+        } if worksheet == "Sheet1"
+    ));
+}
+
+#[test]
+fn rejects_cells_outside_the_grid() {
+    let error = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![cell(MAX_ROWS, 0, "1")],
+    )]))
+    .expect_err("out-of-range row must be rejected");
+
+    assert!(matches!(
+        error,
+        SpreadsheetEngineError::InvalidCellCoordinates {
+            row,
+            column: 0,
+            ..
+        } if row == MAX_ROWS
+    ));
+}
+
+#[test]
+fn rejects_invalid_and_duplicate_worksheet_names() {
+    let invalid = calculate(request(vec![worksheet("History", vec![])]))
+        .expect_err("reserved worksheet name must be rejected");
+    assert!(matches!(
+        invalid,
+        SpreadsheetEngineError::InvalidWorksheetName { .. }
+    ));
+
+    let duplicate = calculate(request(vec![
+        worksheet("Inputs", vec![]),
+        worksheet("inputs", vec![]),
+    ]))
+    .expect_err("worksheet names are case-insensitively unique");
+    assert!(matches!(
+        duplicate,
+        SpreadsheetEngineError::InvalidWorksheetName { .. }
+    ));
+}
+
+#[test]
+fn rejects_cell_text_over_the_utf16_limit() {
+    let oversized_text = "😀".repeat((MAX_CELL_TEXT_UNITS / 2) + 1);
+    let error = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![CellInput {
+            row: 0,
+            column: 0,
+            input: oversized_text,
+        }],
+    )]))
+    .expect_err("UTF-16 text length must be bounded");
+
+    assert!(matches!(
+        error,
+        SpreadsheetEngineError::CellTextTooLong {
+            actual,
+            limit: MAX_CELL_TEXT_UNITS,
+            ..
+        } if actual == MAX_CELL_TEXT_UNITS + 1
+    ));
+}
+
+#[test]
+fn rejects_requests_using_an_unknown_contract_version() {
+    let mut invalid = request(vec![worksheet("Sheet1", vec![])]);
+    invalid.api_version = SPREADSHEET_ENGINE_API_VERSION + 1;
+    let error = calculate(invalid).expect_err("unknown API version must be rejected");
+
+    assert!(matches!(
+        error,
+        SpreadsheetEngineError::UnsupportedApiVersion {
+            actual,
+            expected: SPREADSHEET_ENGINE_API_VERSION
+        } if actual == SPREADSHEET_ENGINE_API_VERSION + 1
+    ));
+}
+
+#[test]
+fn rejects_empty_workbooks_and_requests_over_the_cell_limit() {
+    let empty = calculate(request(vec![])).expect_err("empty workbook must be rejected");
+    assert_eq!(empty, SpreadsheetEngineError::NoWorksheets);
+
+    let cells = (0..=MAX_WORKBOOK_CELLS)
+        .map(|_| cell(0, 0, "1"))
+        .collect();
+    let error = calculate(request(vec![worksheet("Sheet1", cells)]))
+        .expect_err("oversized cell collection must be rejected before calculation");
+
+    assert_eq!(
+        error,
+        SpreadsheetEngineError::TooManyCells {
+            actual: MAX_WORKBOOK_CELLS + 1,
+            limit: MAX_WORKBOOK_CELLS
+        }
+    );
+}
+
+
+#[test]
+fn rejects_oversized_array_values_before_copying_them_into_the_response() {
+    let value = Value::Array(Arc::new(gridcraft_core::Array::filled(
+        1,
+        MAX_RESULT_VALUES + 1,
+        Value::Empty,
+    )));
+    let mut total_values = 0;
+
+    let error = to_api_value(
+        &value,
+        "Sheet1",
+        CellRef::new(0, 0),
+        0,
+        &mut total_values,
+    )
+    .expect_err("oversized array values must be rejected before response allocation");
+
+    assert_eq!(
+        error,
+        SpreadsheetEngineError::ResultTooLarge {
+            actual: MAX_RESULT_VALUES + 2,
+            limit: MAX_RESULT_VALUES
+        }
+    );
+}
