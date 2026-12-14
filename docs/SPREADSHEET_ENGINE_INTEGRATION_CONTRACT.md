@@ -56,7 +56,7 @@ Errors caused by invalid requests are returned as Node-API errors. Formula error
 
 - 256 worksheets;
 - 250,000 input cells and 250,000 total result cells/values;
-- 50 MiB maximum JSON request;
+- 50 MiB maximum JSON request and 50 MiB maximum serialized JSON response;
 - 32,767 UTF-16 code units per cell input;
 - maximum nesting depth of 32 for returned array values;
 - row and column coordinates are validated against the GridCraft worksheet limits.
