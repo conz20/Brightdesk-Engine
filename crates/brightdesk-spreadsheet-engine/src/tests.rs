@@ -211,3 +211,31 @@ fn rejects_empty_workbooks_and_requests_over_the_cell_limit() {
         }
     );
 }
+
+
+#[test]
+fn rejects_oversized_array_values_before_copying_them_into_the_response() {
+    let value = Value::Array(Arc::new(gridcraft_core::Array::filled(
+        1,
+        MAX_RESULT_VALUES + 1,
+        Value::Empty,
+    )));
+    let mut total_values = 0;
+
+    let error = to_api_value(
+        &value,
+        "Sheet1",
+        CellRef::new(0, 0),
+        0,
+        &mut total_values,
+    )
+    .expect_err("oversized array values must be rejected before response allocation");
+
+    assert_eq!(
+        error,
+        SpreadsheetEngineError::ResultTooLarge {
+            actual: MAX_RESULT_VALUES + 2,
+            limit: MAX_RESULT_VALUES
+        }
+    );
+}
