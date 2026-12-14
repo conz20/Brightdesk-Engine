@@ -24,7 +24,7 @@ jobs:
   linux-x64:
     if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}
     name: Native engine qualification on GitHub-hosted Linux x64
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
