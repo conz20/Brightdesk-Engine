@@ -337,6 +337,34 @@ fn calculates_the_brightdesk_supported_aggregate_formula_pilot() {
 }
 
 #[test]
+#[test]
+fn count_ignores_reference_errors_and_counta_counts_them() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![
+            cell(0, 0, "=1/0"),
+            cell(0, 1, "=COUNT(A1:A1)"),
+            cell(0, 2, "=COUNTA(A1:A1)"),
+            cell(0, 3, "=SUM(A1:A1)"),
+        ],
+    )]))
+    .expect("Excel-compatible aggregate error handling should succeed");
+
+    let division_error = CellValue::Error {
+        value: "#DIV/0!".to_owned(),
+    };
+    assert_eq!(value_at(&result, "Sheet1", 0, 0), &division_error);
+    assert_eq!(
+        value_at(&result, "Sheet1", 0, 1),
+        &CellValue::Number { value: 0.0 }
+    );
+    assert_eq!(
+        value_at(&result, "Sheet1", 0, 2),
+        &CellValue::Number { value: 1.0 }
+    );
+    assert_eq!(value_at(&result, "Sheet1", 0, 3), &division_error);
+}
+
 fn calculates_all_six_brightdesk_supported_aggregate_functions() {
     let result = calculate(request(vec![worksheet(
         "Sheet1",
