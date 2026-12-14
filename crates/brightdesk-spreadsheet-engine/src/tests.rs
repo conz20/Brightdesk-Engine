@@ -365,6 +365,57 @@ fn count_ignores_reference_errors_and_counta_counts_them() {
     assert_eq!(value_at(&result, "Sheet1", 0, 3), &division_error);
 }
 
+#[test]
+fn coerces_blank_cell_references_to_zero_in_local_and_cross_sheet_arithmetic() {
+    let result = calculate(request(vec![
+        worksheet("Inputs", vec![]),
+        worksheet(
+            "Summary",
+            vec![
+                cell(0, 0, "=A1+1"),
+                cell(0, 1, "=Inputs!A1+1"),
+                cell(0, 2, "=Inputs!A1*2"),
+            ],
+        ),
+    ]))
+    .expect("blank reference arithmetic should be calculated");
+
+    assert_eq!(value_at(&result, "Summary", 0, 0), &CellValue::Number { value: 1.0 });
+    assert_eq!(value_at(&result, "Summary", 0, 1), &CellValue::Number { value: 1.0 });
+    assert_eq!(value_at(&result, "Summary", 0, 2), &CellValue::Number { value: 0.0 });
+}
+
+#[test]
+fn coerces_numeric_text_as_a_scalar_but_skips_it_inside_reference_aggregates() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![
+            cell(0, 0, "'3"),
+            cell(0, 1, "=A1+1"),
+            cell(0, 2, "=SUM(A1:A1)"),
+            cell(0, 3, "=COUNT(A1:A1)"),
+            cell(0, 4, "=COUNTA(A1:A1)"),
+            cell(0, 5, "=SUM(\"3\")"),
+            cell(0, 6, "=COUNT(\"3\")"),
+            cell(0, 7, "=COUNTA(\"\")"),
+            cell(0, 8, "=SUM(\"text\")"),
+        ],
+    )]))
+    .expect("numeric text and aggregate references should be calculated");
+
+    assert_eq!(value_at(&result, "Sheet1", 0, 1), &CellValue::Number { value: 4.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 2), &CellValue::Number { value: 0.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 3), &CellValue::Number { value: 0.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 4), &CellValue::Number { value: 1.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 5), &CellValue::Number { value: 3.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 6), &CellValue::Number { value: 1.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 7), &CellValue::Number { value: 1.0 });
+    assert_eq!(
+        value_at(&result, "Sheet1", 0, 8),
+        &CellValue::Error { value: "#VALUE!".to_owned() }
+    );
+}
+
 fn calculates_all_six_brightdesk_supported_aggregate_functions() {
     let result = calculate(request(vec![worksheet(
         "Sheet1",
