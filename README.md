@@ -9,10 +9,11 @@ Shared native and language-processing foundations for the private Brightdesk eco
 
 - `brightdesk-engine-core`: Rust resource-path safety primitives and a MIME-to-extension mapping for common image, audio, video, 3D and Office document formats, with regression tests. The MIME mapper does not inspect file bytes.
 - `brightdesk-language-engine`: local Hunspell 1.7.6 spelling checks and suggestions, plus ICU4X 2.4.0 locale-aware Unicode word segmentation.
+- Dictionary `.aff` and `.dic` file extensions are matched case-insensitively while retaining regular-file, size, UTF-8 and same-pack validation.
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
 - `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
-The shared Rust language engine and Node-API adapter are implemented on the open pull request branch. The branch now includes both synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
+The shared Rust language engine and Node-API adapter source are present on `main`. Draft pull requests add targeted regression coverage and refinements; their results must be checked against each exact head. The English (Australia) dictionary is test input only, not an approved customer language pack.
 
 ## Production status
 

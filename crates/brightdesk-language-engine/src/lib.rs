@@ -364,7 +364,11 @@ fn validate_dictionary_file(
             "Dictionary file is empty or exceeds Brightdesk's size limit.",
         ));
     }
-    if path.extension().and_then(|value| value.to_str()) != Some(expected_extension) {
+    let extension_matches = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(expected_extension));
+    if !extension_matches {
         return Err(EngineError::InvalidPath(
             "Dictionary file extension does not match its expected type.",
         ));
@@ -638,6 +642,32 @@ mod tests {
         fs::write(&path, bytes).expect("write UTF-8 boundary fixture");
 
         assert!(validate_dictionary_file(&path, "dic", MAX_DICTIONARY_BYTES).is_ok());
+    }
+
+    #[test]
+    fn accepts_uppercase_affix_and_dictionary_extensions() {
+        let temporary = TemporaryDirectory::new();
+        let aff_path = temporary.0.join("en-test.AFF");
+        let dic_path = temporary.0.join("en-test.DIC");
+        fs::copy(fixture("en-test.aff"), &aff_path).expect("copy uppercase affix fixture");
+        fs::copy(fixture("en-test.dic"), &dic_path).expect("copy uppercase dictionary fixture");
+
+        let checker = SpellChecker::open(&aff_path, &dic_path)
+            .expect("open dictionary using case-insensitive file extensions");
+        assert!(checker.check_word("hello").expect("check hello"));
+    }
+
+    #[test]
+    fn accepts_mixed_case_affix_and_dictionary_extensions() {
+        let temporary = TemporaryDirectory::new();
+        let aff_path = temporary.0.join("en-test.AfF");
+        let dic_path = temporary.0.join("en-test.DiC");
+        fs::copy(fixture("en-test.aff"), &aff_path).expect("copy mixed-case affix fixture");
+        fs::copy(fixture("en-test.dic"), &dic_path).expect("copy mixed-case dictionary fixture");
+
+        let checker = SpellChecker::open(&aff_path, &dic_path)
+            .expect("open dictionary using mixed-case file extensions");
+        assert!(checker.check_word("hello").expect("check hello"));
     }
 
     #[test]
