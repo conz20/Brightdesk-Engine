@@ -20,6 +20,16 @@ const prerequisiteChecker = fs.readFileSync(
   'utf8'
 );
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+const spreadsheetEngineManifest = fs.readFileSync(
+  path.join(__dirname, '..', 'crates', 'brightdesk-spreadsheet-engine', 'Cargo.toml'),
+  'utf8'
+);
+
+test('spreadsheet engine declares every GridCraft crate it imports as a direct dependency', () => {
+  for (const crate of ['gridcraft-calc', 'gridcraft-core', 'gridcraft-formula', 'gridcraft-model']) {
+    assert.match(spreadsheetEngineManifest, new RegExp('^' + crate + '\\s*=', 'm'));
+  }
+});
 
 test('Node.js runtime pin is consistent across prerequisite checks, workflows and documentation', () => {
   assert.match(prerequisiteChecker, /const EXPECTED_NODE = '26\.14\.0';/);
