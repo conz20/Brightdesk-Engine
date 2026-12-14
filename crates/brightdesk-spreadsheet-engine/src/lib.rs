@@ -369,6 +369,18 @@ fn to_api_value(
                     column: address.col,
                 });
             }
+
+            // Count and reject the complete nested array before allocating its response copy.
+            // The evaluator has already produced this array, but this keeps serialization bounded
+            // and avoids a second large allocation for results Brightdesk cannot return.
+            let remaining_values = MAX_RESULT_VALUES.saturating_sub(*total_values);
+            if array.data.len() > remaining_values {
+                return Err(SpreadsheetEngineError::ResultTooLarge {
+                    actual: total_values.saturating_add(array.data.len()),
+                    limit: MAX_RESULT_VALUES,
+                });
+            }
+
             let mut values = Vec::with_capacity(array.data.len());
             for item in &array.data {
                 values.push(to_api_value(
