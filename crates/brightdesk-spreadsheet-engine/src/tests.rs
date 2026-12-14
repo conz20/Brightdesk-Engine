@@ -65,21 +65,17 @@ fn calculates_references_across_worksheets() {
 }
 
 #[test]
-fn returns_spilled_dynamic_array_values_as_individual_cells() {
-    let result = calculate(request(vec![worksheet(
+fn rejects_dynamic_array_formulas_outside_the_native_pilot() {
+    let error = calculate(request(vec![worksheet(
         "Sheet1",
         vec![cell(0, 0, "=SEQUENCE(3)")],
     )]))
-    .expect("dynamic-array calculation should succeed");
+    .expect_err("dynamic-array formulas must remain on the Brightdesk JavaScript path");
 
-    assert_eq!(
-        value_at(&result, "Sheet1", 1, 0),
-        &CellValue::Number { value: 2.0 }
-    );
-    assert_eq!(
-        value_at(&result, "Sheet1", 2, 0),
-        &CellValue::Number { value: 3.0 }
-    );
+    assert!(matches!(
+        error,
+        SpreadsheetEngineError::UnsupportedFormula { .. }
+    ));
 }
 
 #[test]
@@ -295,7 +291,7 @@ fn rejects_whole_column_and_whole_row_formula_references_before_recalculation() 
 fn rejects_functions_outside_the_brightdesk_formula_pilot_allowlist() {
     let error = calculate(request(vec![worksheet(
         "Sheet1",
-        vec![cell(0, 1, "=SEQUENCE(1000000)")],
+        vec![cell(0, 1, "=ROUND(1.25,1)")],
     )]))
     .expect_err("dynamic array functions must remain on the Brightdesk JavaScript path");
 
