@@ -277,7 +277,7 @@ fn rejects_aggregate_formula_text_over_the_native_pilot_budget() {
 
 #[test]
 fn rejects_whole_column_and_whole_row_formula_references_before_recalculation() {
-    for formula in ["=SUM(A:A)", "=SUM(1:100)"] {
+    for formula in ["=SUM(A:A)", "=SUM(1:100)", "=SUM(Data!A:A)", "=SUM(Data!1:100)", "=SUM(Sheet1:Sheet2!A1:A2)"] {
         let error = calculate(request(vec![worksheet(
             "Sheet1",
             vec![cell(0, 1, formula)],
