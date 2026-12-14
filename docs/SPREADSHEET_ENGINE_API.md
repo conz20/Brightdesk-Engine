@@ -24,7 +24,7 @@ The spelling addon remains separate. This spreadsheet bridge makes no network ca
 - Versioned `CalculationRequest` and `CalculationResult` structures are serializable with Serde.
 - Inputs identify worksheets and use zero-based row and column positions.
 - Entered values use GridCraft's typed-input parser; formula inputs use a leading `=`.
-- The result returns calculated cell values, spreadsheet error strings, and dynamic-array spill cells.
+- The result returns calculated cell values and spreadsheet error strings. The versioned DTO can represent array values, but the first native formula pilot rejects dynamic-array formulas because the current Sheets grid does not render spill ranges.
 - Cross-worksheet references are evaluated by the shared calculation engine.
 
 ## Brightdesk limits enforced at the boundary
@@ -44,13 +44,13 @@ The request-size estimate is based on in-memory strings and record overhead, not
 
 ## Selected source graph
 
-The wrapper directly depends on GridCraft `calc`, `core` and `model`; the calculation dependency brings in `formula`, `functions`, `numfmt` and `math`. The selected dependency closure was inspected from the pinned upstream lockfile and contains no Git-sourced packages. This is a source-manifest and lockfile inspection, not a completed build or full third-party licence audit.
+The wrapper directly depends on GridCraft `calc`, `core`, `formula` and `model`; the calculation closure also includes `functions`, `numfmt` and `math`. The selected dependency closure was inspected from the pinned upstream lockfile and contains no Git-sourced packages. This is a source-manifest and lockfile inspection, not a completed build or full third-party licence audit.
 
 The GridCraft evaluator currently defines its own internal per-array and work bounds. The Brightdesk output limit is enforced after evaluation, so a stricter cancellable per-request work budget remains a production gate before untrusted or very large workbooks can be enabled.
 
 ## Not included in this phase
 
-The Sheets JavaScript bridge and workbook mapping are still to be connected. The current Sheets JavaScript formula path remains the fallback until a packaged native addon, workbook mapping, save/reopen behaviour and formula-parity tests pass on Windows, macOS and Linux.
+This Engine crate does not own the XLSX/CSV adapter, file persistence or workbook UI. The matching Brightdesk Sheets draft PR #88 already connects the optional in-memory Engine request to its ExcelJS byte-buffer adapter and local open/export paths, with product-side exact-parity checks and JavaScript fallback. That integration remains experimental: the native Engine must compile and pass its Rust, Clippy and Node-API checks, and packaged Windows/macOS/Linux qualification must complete before activation.
 
 XLSX import/export, CSV/file handling, charts, printing, clipboard, automation, upstream desktop/web UI, updater, MCP, PDF writer and package/release workflows are not included in this calculation boundary. Printing continues through Brightdesk's shared Printing repository and Sheets' own print settings.
 
@@ -74,4 +74,4 @@ The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-She
 
 ## Verification state
 
-The Rust crates include regression tests for arithmetic, formula dependencies, cross-sheet references, dynamic-array spills, formula errors, invalid and duplicate cells/sheets, text and cell limits, API version rejection, and native JSON round-tripping. The GitHub-hosted Engine job has repeatedly failed before runner assignment (no steps or logs), so no successful Rust build, test, formatting or Clippy result is claimed yet. Production approval remains **NOT GRANTED**.
+The Rust crates include regression tests for arithmetic, formula dependencies, cross-sheet references, rejection of dynamic-array formulas outside the current pilot, formula errors, invalid and duplicate cells/sheets, text and cell limits, API version rejection, and native JSON round-tripping. The matching Sheets PR #88 passed its exact-current-head GitHub Actions run #878 (`49219939290`): 444 tests, 442 passed, 0 failed and 2 skipped; release preflight READY. The Engine workflow has repeatedly failed before runner assignment (`runner_id: 0`, zero steps), so no successful Rust build, test, formatting, Clippy or Node-API smoke-test result is claimed yet. Production approval remains **NOT GRANTED**.
