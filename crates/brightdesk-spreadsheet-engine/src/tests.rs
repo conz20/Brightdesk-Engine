@@ -366,3 +366,23 @@ fn calculates_all_six_brightdesk_supported_aggregate_functions() {
     assert_eq!(value_at(&result, "Sheet1", 4, 1), &CellValue::Number { value: 3.0 });
     assert_eq!(value_at(&result, "Sheet1", 5, 1), &CellValue::Number { value: 4.0 });
 }
+
+#[test]
+fn calculates_aggregate_ranges_across_worksheets() {
+    let result = calculate(request(vec![
+        worksheet(
+            "Inputs",
+            vec![cell(0, 0, "6"), cell(1, 0, "3")],
+        ),
+        worksheet(
+            "Summary",
+            vec![cell(0, 0, "=SUM(Inputs!A1:A2)")],
+        ),
+    ]))
+    .expect("a bounded aggregate over another worksheet should calculate");
+
+    assert_eq!(
+        value_at(&result, "Summary", 0, 0),
+        &CellValue::Number { value: 9.0 }
+    );
+}
