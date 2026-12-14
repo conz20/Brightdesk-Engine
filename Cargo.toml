@@ -4,6 +4,7 @@ members = [
     "crates/brightdesk-engine-core",
     "crates/brightdesk-language-engine",
     "crates/brightdesk-language-native",
+    "crates/brightdesk-spreadsheet-engine",
 ]
 
 [workspace.package]
