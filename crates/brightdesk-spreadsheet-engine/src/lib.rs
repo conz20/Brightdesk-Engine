@@ -401,11 +401,11 @@ fn validate_pilot_formula(
         match node {
             Expr::Number(_) | Expr::Text(_) | Expr::Bool(_) => {}
             Expr::Ref(reference) => {
-                if matches!(reference.sheet, SheetSel::Span(_, _)) {
+                if matches!(&reference.sheet, SheetSel::Span(_, _)) {
                     unsupported = true;
                     return;
                 }
-                let cells = match reference.kind {
+                let cells = match &reference.kind {
                     RefKind::Cell(_) => 1,
                     RefKind::Range(start, end) => {
                         let rows = u64::from(start.row.abs_diff(end.row)) + 1;
@@ -425,12 +425,12 @@ fn validate_pilot_formula(
                 local_reference_cells = local_reference_cells.saturating_add(cells);
             }
             Expr::Unary(operator, _) => {
-                if !matches!(operator, UnOp::Neg | UnOp::Plus) {
+                if !matches!(*operator, UnOp::Neg | UnOp::Plus) {
                     unsupported = true;
                 }
             }
             Expr::Binary(operator, _, _) => {
-                if !matches!(operator, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div) {
+                if !matches!(*operator, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div) {
                     unsupported = true;
                 }
             }
@@ -459,7 +459,7 @@ fn validate_pilot_formula(
         });
     }
 
-    let next_total = total_reference_cells.saturating_add(local_reference_cells);
+    let next_total = (*total_reference_cells).saturating_add(local_reference_cells);
     if next_total > MAX_FORMULA_REFERENCE_CELLS {
         return Err(SpreadsheetEngineError::FormulaReferenceBudgetExceeded {
             actual: next_total,
