@@ -1,74 +1,130 @@
 # Brightdesk spreadsheet engine integration contract
 
-**Status:** proposed interface; not a production dependency.
+**Status:** implemented as a draft API on this branch; not a production dependency.
 **Owner:** Brightdesk Engine.
 **Consumer:** Brightdesk Sheets.
-**Source candidate:** GridCraft pinned by the adjacent `vendor/upstream/gridcraft` submodule.
+**Calculation source candidate:** selected GridCraft 0.20.0 crates from the pinned `vendor/upstream/gridcraft` revision.
+
+## Three-way product relationship
+
+The customer-facing product is always Brightdesk Sheets. It owns the workbook and controls both compatibility edges:
+
+1. **Brightdesk Sheets ↔ Microsoft Excel:** Sheets imports and exports supported XLSX workbooks and validates workbook behaviour against Excel-compatible fixtures and publicly documented expectations.
+2. **Brightdesk Sheets ↔ GridCraft:** Sheets sends an immutable, bounded workbook snapshot through this Brightdesk-owned API. The Engine wrapper calls selected GridCraft calculation/model crates and returns Brightdesk-owned result types.
+3. **Microsoft Excel ↔ GridCraft:** the shared Excel workbook semantics are mediated by Brightdesk Sheets. Sheets imports an Excel workbook, normalizes it into its own model, submits the supported calculation snapshot to GridCraft through this API, maps results back, and exports XLSX. This is a compatibility/test relationship, not a direct call to Microsoft's private Excel engine.
+
+Excel is not a runtime dependency. Do not add Microsoft 365, an Excel installation, an Office account, remote Office services or proprietary Microsoft code to the product. The Engine must not own a product UI or customer workbook storage.
 
 ## Responsibility split
 
-- Brightdesk Sheets remains authoritative for the persisted workbook schema, local file access, undo/redo history, user interface, selection state, workbook migration and save/reopen behaviour.
-- Brightdesk Engine owns the shared calculation implementation and a stable Brightdesk-owned adapter. The adapter must not expose upstream Rust types as the long-term public interface.
-- The Node-API boundary is a separate spreadsheet adapter. It must not be added to or coupled with `brightdesk-language-native`.
-- Brightdesk Printing remains responsible for operating-system print integration. Brightdesk Sheets owns spreadsheet page setup and prepares the content to print.
-- The existing JavaScript calculation path remains available until parity is proven for each operation enabled through the native adapter.
+- **Brightdesk Sheets** remains authoritative for the persisted workbook schema, local file access, XLSX/CSV import/export, undo/redo history, user interface, selection state, workbook migration and save/reopen behaviour.
+- **Brightdesk Engine** owns the stable Brightdesk DTO boundary and the local calculation implementation.
+- **GridCraft** remains an internal implementation detail behind the wrapper. Do not expose upstream Rust types as the long-term product API.
+- **Brightdesk Printing** remains responsible for operating-system print integration. Sheets owns spreadsheet page setup and prepares content to print.
+- The existing Sheets JavaScript calculation path remains available until parity is proven for every operation enabled through the native adapter.
 
-## Proposed adapter shape
+## Implemented version 1 adapter
 
-Use a versioned, serialisable request/response boundary. The exact DTO fields must be finalised against the current Brightdesk workbook model before implementation; do not pass the live mutable workbook object or persistent file handles across the native boundary.
+The current implementation is calculation-only. It has no XLSX parser, file persistence, chart renderer, printing, automation, UI command or workbook migration feature.
 
-The contract must provide:
+### Request
 
-1. An explicit API version and operation name.
-2. A bounded, immutable workbook snapshot prepared by Brightdesk Sheets.
-3. A calculation request that identifies the active worksheet and the requested calculation scope.
-4. Deterministic result values and structured errors, including cell/worksheet identity where available.
-5. A clear unsupported-feature result. The adapter must never silently discard workbook features.
-6. A cancellation/resource-limit outcome for workloads that exceed Brightdesk's approved bounds.
-7. No filesystem access, network access, telemetry, accounts, cloud sync, updater, remote processing or external runtime dependency.
+`CalculationRequest` is JSON-serialisable and contains:
 
-The initial API should expose calculation only. Workbook import/export, XLSX parsing, chart rendering, printing, automation and UI commands are separate capabilities and must not be smuggled into the calculation API.
+- `api_version: u32` — must equal `1`;
+- `date_system` — `excel_1900` by default or `excel_1904`;
+- `worksheets[]` — named worksheets;
+- `worksheets[].cells[]` — sparse cell inputs with zero-based `row`, zero-based `column` and raw `input` text.
+
+A formula is supplied using ordinary leading-`=` formula text. The request calculates the full supplied workbook snapshot; it does not currently define an active-sheet identifier, operation selector or partial calculation scope.
+
+### Response
+
+`CalculationResult` contains `api_version: 1` and the calculated `worksheets[]`. Each worksheet contains sparse `cells[]` with zero-based coordinates and a typed `value`:
+
+- `empty`;
+- `number` with a finite numeric value;
+- `text`;
+- `boolean`;
+- `error` with the upstream error text code;
+- `array` with row/column dimensions and nested typed values.
+
+Errors caused by invalid requests are returned as Node-API errors. Formula errors are represented as cell values. The DTO is Brightdesk-owned; GridCraft's internal types do not cross the Node-API boundary.
+
+### Current bounds
+
+- 256 worksheets;
+- 250,000 input cells and 250,000 total result cells/values;
+- 50 MiB maximum JSON request;
+- 32,767 UTF-16 code units per cell input;
+- maximum nesting depth of 32 for returned array values;
+- row and column coordinates are validated against the GridCraft worksheet limits.
+
+The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. Any limit increase requires a separate product and performance review.
+
+### Node-API surface
+
+The spreadsheet addon is separate from `brightdesk-language-native` and currently exposes:
+
+- `calculateWorkbook(requestJson)` — validates/parses JSON, calculates the workbook snapshot and returns result JSON;
+- `spreadsheetEngineInfo()` — reports the API version and local/no-network processing metadata.
+
+The addon performs no filesystem, network, telemetry, account, cloud-sync, updater or remote-processing operation. The Electron host in Sheets runs it in a separate utility process, uses startup/request timeouts and terminates the worker on timeout. The current Engine API itself does not yet provide cooperative cancellation or a deterministic operation-count budget; this remains a production blocker.
+
+## Sheets integration rules
+
+- Do not pass a mutable live workbook object, file handle or filesystem path across the native boundary.
+- Do not make the GridCraft workbook model the persisted Brightdesk file format.
+- Do not silently drop unsupported workbook content when constructing an engine request.
+- Do not replace Sheets' proven JavaScript calculation path until parity is demonstrated.
+- Do not apply native results solely because the response JSON is syntactically valid. A native-enabled operation must be covered by explicit parity fixtures.
+- Dynamic-array results are represented by the Engine DTO, but the current Sheets grid does not render spill ranges. The Sheets client therefore keeps such workbooks on the JavaScript path.
+- The current Sheets client excludes Brightdesk formula modules/named ranges from the native request. These require a deliberate mapping before native calculation can handle them.
+- The current Sheets client sends the Excel 1900 date system. Sheets XLSX import must preserve and map the workbook's 1904 date-system flag before those workbooks can use the native path safely.
 
 ## Compatibility requirements
 
-Brightdesk Sheets currently enforces a 250,000-cell workbook limit, a 256-worksheet limit and a 50 MiB project-file limit in its file service. The adapter must reject snapshots outside the product's applicable limits before allocating engine state. Any future limit increase requires its own product and performance review.
+Before enabling any native calculation operation, compare native results with the existing Brightdesk implementation and Excel-compatible expected fixtures for:
 
-Before enabling a native calculation operation, tests must compare the native result with the existing Brightdesk behaviour for:
-
-- numeric values, text values, blanks and boolean values;
-- formula parsing, precedence, references and cross-worksheet references;
-- supported functions and unknown-function errors;
+- numeric, text, blank and boolean inputs;
+- formula parsing, precedence, direct references and cross-worksheet references;
+- each explicitly supported worksheet function and unknown-function behaviour;
 - divide-by-zero, invalid references, circular references and error propagation;
-- dates, date systems, locale-sensitive input and AUD/currency display;
+- dates, both Excel date systems, locale-sensitive input and AUD/currency display;
 - recalculation after edits, undo and redo;
 - save/reopen and XLSX import/export round trips;
-- malformed, oversized and adversarial workbook snapshots.
+- malformed, oversized and adversarial workbook snapshots;
+- worker startup failure, worker exit, timeout and fallback behaviour.
 
-Only explicitly covered operations may use the native path. Unsupported operations continue through the existing Brightdesk path.
+Only operations with passing coverage may use the native path. Unsupported features remain on the existing Brightdesk path.
 
 ## Source and dependency gates
 
-The pinned GridCraft workspace declares its own Rust edition/toolchain and has workspace-level dependencies, including Git-sourced `craft-libs` components used by parts of the application and file-format stack. A crate's direct manifest is not a complete dependency audit.
+The pinned GridCraft workspace includes other workspace packages and Git-sourced components used by parts of its broader application and file-format stack. A crate's direct manifest is not a complete dependency audit.
 
 For each selected crate:
 
 - inspect the exact source revision and file-level notices;
 - resolve and record the complete transitive dependency graph;
-- prove the calculation-only graph does not pull in unapproved `craft-libs` Git dependencies;
+- prove the calculation-only graph does not pull in unapproved Git dependencies;
 - retain applicable MIT/Apache-2.0 and third-party notices;
-- do not include GridCraft UI, desktop/web app, CLI, MCP, automation, updater, sandbox, PDF or packaging components;
+- exclude GridCraft UI, desktop/web app, CLI, MCP, automation, updater, sandbox, PDF and packaging components;
 - run upstream tests and Brightdesk adapter tests using the approved Brightdesk toolchain.
 
 The GridCraft submodule is a reproducible source reference, not by itself an approved runtime dependency.
 
 ## Rollout sequence
 
-1. Resolve the source-intake PR and its CI/rebase blockers.
-2. Complete the selected-crate dependency and licence report.
-3. Add a Brightdesk-owned calculation crate and focused Rust tests.
-4. Add a separate Node-API adapter with bounded DTO validation and native smoke tests.
-5. Add a Sheets-side bridge and tests for fallback behaviour and workbook preservation.
-6. Run Linux, Windows and macOS native builds and packaged offline smoke tests.
-7. Enable individual calculation capabilities only after parity tests pass.
+1. Complete the selected-source dependency and licence report.
+2. Run Rust formatting, Engine unit tests, Clippy and native Node-API smoke tests.
+3. Add or refine Sheets-side bridge tests, retaining fallback behaviour and workbook preservation.
+4. Add date-system preservation and parity-tested mapping from XLSX workbooks.
+5. Run Linux, Windows and macOS native builds and packaged offline smoke tests.
+6. Expand the formula/function compatibility matrix and Excel-compatible workbook fixtures.
+7. Enable only individually verified calculation capabilities.
 
-No production dependency, Node-API export or customer-facing behaviour is approved by this proposal.
+## Current verification status
+
+The code and focused tests are present on the draft integration branch, but the latest GitHub Actions job failed before the runner was assigned (`runner_id: 0`, no steps). No Rust compilation, formatting, Clippy, Engine unit-test or Node-API smoke-test result is claimed for this spreadsheet branch yet. The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-Sheets/pull/88) carries the optional host/client and the product-side fallback.
+
+No production dependency, customer-facing activation or release is approved by this proposal.
