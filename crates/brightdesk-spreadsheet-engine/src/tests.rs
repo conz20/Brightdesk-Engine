@@ -386,6 +386,28 @@ fn coerces_blank_cell_references_to_zero_in_local_and_cross_sheet_arithmetic() {
 }
 
 #[test]
+#[test]
+fn preserves_numeric_text_reference_rules_across_worksheets() {
+    let result = calculate(request(vec![
+        worksheet("Inputs", vec![cell(0, 0, "'3")]),
+        worksheet(
+            "Summary",
+            vec![
+                cell(0, 0, "=Inputs!A1+1"),
+                cell(0, 1, "=SUM(Inputs!A1:A1)"),
+                cell(0, 2, "=COUNT(Inputs!A1:A1)"),
+                cell(0, 3, "=COUNTA(Inputs!A1:A1)"),
+            ],
+        ),
+    ]))
+    .expect("cross-sheet text-number formulas should calculate");
+
+    assert_eq!(value_at(&result, "Summary", 0, 0), &CellValue::Number { value: 4.0 });
+    assert_eq!(value_at(&result, "Summary", 0, 1), &CellValue::Number { value: 0.0 });
+    assert_eq!(value_at(&result, "Summary", 0, 2), &CellValue::Number { value: 0.0 });
+    assert_eq!(value_at(&result, "Summary", 0, 3), &CellValue::Number { value: 1.0 });
+}
+
 fn coerces_numeric_text_as_a_scalar_but_skips_it_inside_reference_aggregates() {
     let result = calculate(request(vec![worksheet(
         "Sheet1",
