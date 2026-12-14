@@ -99,6 +99,17 @@ Before enabling any native calculation operation, compare native results with th
 
 Only operations with passing coverage may use the native path. Unsupported features remain on the existing Brightdesk path.
 
+## Formula input and coercion compatibility
+
+The selected GridCraft 0.20.0 parser/evaluator defines the typed-input target for the six-function pilot:
+
+- Blank references coerce to zero in arithmetic, including cross-sheet references.
+- Numeric text in scalar arithmetic can be coerced; common typed numeric forms include grouped thousands, percentages, currency, mixed fractions and parenthesized negatives.
+- Text forced with a leading apostrophe remains text in reference ranges: SUM/AVERAGE/MIN/MAX/COUNT skip it, while COUNTA counts it. Direct numeric-text function arguments follow scalar coercion rules.
+- COUNT ignores error values in referenced arrays; COUNTA counts errors as non-empty; SUM/AVERAGE/MIN/MAX propagate referenced errors. Division by zero returns `#DIV/0!`.
+
+These cases are now represented in Brightdesk Sheets' exact-head test suite and mirrored in Engine Rust contract tests. The Rust tests are committed but have not been run: the latest Engine workflow attempt, run #227 (`49258150466`), failed before runner assignment (`runner_id: 0`, zero steps). The latest Sheets run #974 (`49257927674`) passed 461 tests (459 passed, 0 failed, 2 skipped), plus release preflight and the configured high-severity npm audit gate. This validates the Sheets-side path only; it does not replace a successful Engine build and test run.
+
 ## Source and dependency gates
 
 The pinned GridCraft workspace includes other workspace packages and Git-sourced components used by parts of its broader application and file-format stack. A crate's direct manifest is not a complete dependency audit.
