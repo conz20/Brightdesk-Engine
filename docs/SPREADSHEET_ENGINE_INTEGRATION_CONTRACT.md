@@ -60,7 +60,7 @@ Errors caused by invalid requests are returned as Node-API errors. Formula error
 - maximum nesting depth of 32 for returned array values;
 - row and column coordinates are validated against the GridCraft worksheet limits.
 
-The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. The experimental calculation pilot additionally rejects more than **512 formula cells** or **65,536 combined UTF-16 formula-source units** before it calls GridCraft recalculation; Brightdesk Sheets applies the same limits before sending a request. This is an initial workload gate, not a substitute for cooperative cancellation or a full operation-count budget. The Sheets utility process retains an outer timeout and kills the worker on timeout. Any limit increase requires a separate product and performance review.
+The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. The experimental calculation pilot additionally rejects more than **512 formula cells**, **65,536 combined UTF-16 formula-source units**, **1,000,000 total referenced worksheet cells**, or **250,000 cells in any one formula range** before it calls GridCraft recalculation. It allows only arithmetic operators and the current Brightdesk aggregate functions SUM, AVERAGE, MIN, MAX, COUNT and COUNTA; whole-row/whole-column references, dynamic arrays, names, structured references, lambdas and unsupported operators are rejected. Brightdesk Sheets applies matching limits and a conservative syntax pre-check before sending a request. This bounds the initial pilot but is not a substitute for cooperative cancellation or a full operation-count budget. The Sheets utility process retains an outer timeout and kills the worker on timeout. Any limit increase requires a separate product and performance review.
 
 ### Node-API surface
 
@@ -78,7 +78,7 @@ The addon performs no filesystem, network, telemetry, account, cloud-sync, updat
 - Do not silently drop unsupported workbook content when constructing an engine request.
 - Do not replace Sheets' proven JavaScript calculation path until parity is demonstrated.
 - Do not apply native results solely because the response JSON is syntactically valid. A native-enabled operation must be covered by explicit parity fixtures.
-- Dynamic-array results are represented by the Engine DTO, but the current Sheets grid does not render spill ranges. The Sheets client therefore keeps such workbooks on the JavaScript path.
+- Dynamic-array results are represented by the Engine DTO for future work, but dynamic-array formulas are rejected by the first native pilot because the current Sheets grid does not render spill ranges. The Sheets client therefore keeps such workbooks on the JavaScript path.
 - The current Sheets client excludes Brightdesk formula modules/named ranges from the native request. These require a deliberate mapping before native calculation can handle them.
 - The matching Sheets draft PR #88 preserves ExcelJS `workbook.properties.date1904` as the Brightdesk workbook `dateSystem`, restores it on XLSX export, and sends `excel_1900` or `excel_1904` through this DTO. Its regression tests are pending the latest exact-head CI result; do not treat either date-system route as release-approved until import, calculation and re-export fixtures pass.
 
