@@ -13,6 +13,7 @@ use gridcraft_core::{
     date::DateSystem,
     parse::{parse_input, starts_formula},
 };
+use gridcraft_formula::{BinOp, Expr, RefKind, SheetSel, UnOp};
 use gridcraft_model::{Cell, Formula, Sheet, Workbook};
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +32,10 @@ pub const MAX_CELL_TEXT_UNITS: usize = MAX_CELL_CHARS as usize;
 pub const MAX_FORMULA_CELLS: usize = 512;
 /// Maximum combined UTF-16 formula source accepted by the first native-calculation pilot.
 pub const MAX_FORMULA_TEXT_UNITS: usize = 65_536;
+/// Maximum number of worksheet cells referenced by all formulas in the first native pilot.
+pub const MAX_FORMULA_REFERENCE_CELLS: u64 = 1_000_000;
+/// Maximum cells in an individual formula range, matching Brightdesk Sheets' formula limit.
+pub const MAX_FORMULA_RANGE_CELLS: u64 = 250_000;
 /// Maximum number of nested values returned, including array elements.
 pub const MAX_RESULT_VALUES: usize = MAX_WORKBOOK_CELLS;
 /// Maximum nesting depth in a returned array value.
@@ -121,6 +126,8 @@ pub enum SpreadsheetEngineError {
     CellTextTooLong { worksheet: String, row: u32, column: u32, actual: usize, limit: usize },
     TooManyFormulaCells { actual: usize, limit: usize },
     FormulaTextBudgetExceeded { actual: usize, limit: usize },
+    FormulaReferenceBudgetExceeded { actual: u64, limit: u64 },
+    UnsupportedFormula { worksheet: String, row: u32, column: u32 },
     ResultTooLarge { actual: usize, limit: usize },
     ResultValueTooComplex { worksheet: String, row: u32, column: u32 },
     MalformedResultValue { worksheet: String, row: u32, column: u32 },
@@ -159,6 +166,12 @@ impl fmt::Display for SpreadsheetEngineError {
             }
             Self::FormulaTextBudgetExceeded { actual, limit } => {
                 write!(f, "The workbook has {actual} UTF-16 formula text units; the experimental native-calculation limit is {limit}.")
+            }
+            Self::FormulaReferenceBudgetExceeded { actual, limit } => {
+                write!(f, "The formulas reference {actual} worksheet cells in total; the experimental native-calculation limit is {limit}.")
+            }
+            Self::UnsupportedFormula { worksheet, row, column } => {
+                write!(f, "The formula at ({row}, {column}) on '{worksheet}' is outside the Brightdesk native calculation pilot.")
             }
             Self::ResultTooLarge { actual, limit } => {
                 write!(f, "The calculated result contains {actual} cells or values; the limit is {limit}.")
@@ -210,6 +223,7 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
     let mut request_bytes = 0usize;
     let mut formula_count = 0usize;
     let mut formula_text_units = 0usize;
+    let mut formula_reference_cells = 0u64;
     let mut workbook = Workbook::new();
     workbook.sheets.clear();
     workbook.date_system = match request.date_system {
@@ -283,6 +297,21 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
                         limit: MAX_FORMULA_TEXT_UNITS,
                     });
                 }
+                let expression = input.input.strip_prefix('=').unwrap_or(&input.input);
+                let parsed = gridcraft_formula::parse(expression).map_err(|_| {
+                    SpreadsheetEngineError::UnsupportedFormula {
+                        worksheet: worksheet.name.clone(),
+                        row: input.row,
+                        column: input.column,
+                    }
+                })?;
+                validate_pilot_formula(
+                    &parsed,
+                    &worksheet.name,
+                    input.row,
+                    input.column,
+                    &mut formula_reference_cells,
+                )?;
             }
 
             let cell = if starts_formula(&input.input) {
@@ -352,6 +381,93 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
         api_version: SPREADSHEET_ENGINE_API_VERSION,
         worksheets,
     })
+}
+
+
+fn validate_pilot_formula(
+    expression: &Expr,
+    worksheet: &str,
+    row: u32,
+    column: u32,
+    total_reference_cells: &mut u64,
+) -> Result<(), SpreadsheetEngineError> {
+    let mut unsupported = false;
+    let mut local_reference_cells = 0u64;
+
+    expression.walk(&mut |node| {
+        if unsupported {
+            return;
+        }
+        match node {
+            Expr::Number(_) | Expr::Text(_) | Expr::Bool(_) => {}
+            Expr::Ref(reference) => {
+                if matches!(reference.sheet, SheetSel::Span(_, _)) {
+                    unsupported = true;
+                    return;
+                }
+                let cells = match reference.kind {
+                    RefKind::Cell(_) => 1,
+                    RefKind::Range(start, end) => {
+                        let rows = u64::from(start.row.abs_diff(end.row)) + 1;
+                        let columns = u64::from(start.col.abs_diff(end.col)) + 1;
+                        let cells = rows.saturating_mul(columns);
+                        if cells > MAX_FORMULA_RANGE_CELLS {
+                            unsupported = true;
+                            return;
+                        }
+                        cells
+                    }
+                    RefKind::Rows(_, _, _, _) | RefKind::Cols(_, _, _, _) => {
+                        unsupported = true;
+                        return;
+                    }
+                };
+                local_reference_cells = local_reference_cells.saturating_add(cells);
+            }
+            Expr::Unary(operator, _) => {
+                if !matches!(operator, UnOp::Neg | UnOp::Plus) {
+                    unsupported = true;
+                }
+            }
+            Expr::Binary(operator, _, _) => {
+                if !matches!(operator, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div) {
+                    unsupported = true;
+                }
+            }
+            Expr::Call(name, _) => {
+                if !matches!(name.as_str(), "SUM" | "AVERAGE" | "MIN" | "MAX" | "COUNT" | "COUNTA") {
+                    unsupported = true;
+                }
+            }
+            // Named ranges, table references, array constants, lambdas/invocation,
+            // union/intersection and omitted arguments are outside the current Sheets pilot.
+            Expr::Error(_)
+            | Expr::Array(_)
+            | Expr::Name(_)
+            | Expr::Struct(_)
+            | Expr::Invoke(_, _)
+            | Expr::Missing => unsupported = true,
+            Expr::Paren(_) => {}
+        }
+    });
+
+    if unsupported {
+        return Err(SpreadsheetEngineError::UnsupportedFormula {
+            worksheet: worksheet.to_owned(),
+            row,
+            column,
+        });
+    }
+
+    let next_total = total_reference_cells.saturating_add(local_reference_cells);
+    if next_total > MAX_FORMULA_REFERENCE_CELLS {
+        return Err(SpreadsheetEngineError::FormulaReferenceBudgetExceeded {
+            actual: next_total,
+            limit: MAX_FORMULA_REFERENCE_CELLS,
+        });
+    }
+    *total_reference_cells = next_total;
+    Ok(())
 }
 
 fn ensure_request_size(actual: usize) -> Result<(), SpreadsheetEngineError> {
