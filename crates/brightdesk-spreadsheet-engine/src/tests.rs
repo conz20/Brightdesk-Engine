@@ -239,3 +239,38 @@ fn rejects_oversized_array_values_before_copying_them_into_the_response() {
         }
     );
 }
+
+#[test]
+fn rejects_formula_cell_counts_over_the_native_pilot_budget() {
+    let formulas = (0..=MAX_FORMULA_CELLS)
+        .map(|column| cell(0, column as u32, "=1"))
+        .collect();
+    let error = calculate(request(vec![worksheet("Sheet1", formulas)]))
+        .expect_err("formula count above the pilot budget must fall back before recalculation");
+
+    assert_eq!(
+        error,
+        SpreadsheetEngineError::TooManyFormulaCells {
+            actual: MAX_FORMULA_CELLS + 1,
+            limit: MAX_FORMULA_CELLS
+        }
+    );
+}
+
+#[test]
+fn rejects_aggregate_formula_text_over_the_native_pilot_budget() {
+    let formula = format!("={}", "1".repeat(22_000));
+    let formulas = (0..3)
+        .map(|column| cell(0, column, &formula))
+        .collect();
+    let error = calculate(request(vec![worksheet("Sheet1", formulas)]))
+        .expect_err("aggregate formula text above the pilot budget must be rejected");
+
+    assert_eq!(
+        error,
+        SpreadsheetEngineError::FormulaTextBudgetExceeded {
+            actual: formula.encode_utf16().count() * 3,
+            limit: MAX_FORMULA_TEXT_UNITS
+        }
+    );
+}
