@@ -9,6 +9,7 @@ description = "Brightdesk-owned offline spreadsheet calculation boundary"
 [dependencies]
 gridcraft-calc = { path = "../../vendor/upstream/gridcraft/crates/calc", version = "0.20.0" }
 gridcraft-core = { path = "../../vendor/upstream/gridcraft/crates/core", version = "0.20.0" }
+gridcraft-formula = { path = "../../vendor/upstream/gridcraft/crates/formula", version = "0.20.0" }
 gridcraft-model = { path = "../../vendor/upstream/gridcraft/crates/model", version = "0.20.0" }
 serde = { version = "1.0.229", features = ["derive"] }
 
