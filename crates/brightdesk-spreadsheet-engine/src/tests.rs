@@ -274,3 +274,50 @@ fn rejects_aggregate_formula_text_over_the_native_pilot_budget() {
         }
     );
 }
+
+#[test]
+fn rejects_whole_column_and_whole_row_formula_references_before_recalculation() {
+    for formula in ["=SUM(A:A)", "=SUM(1:100)"] {
+        let error = calculate(request(vec![worksheet(
+            "Sheet1",
+            vec![cell(0, 1, formula)],
+        )]))
+        .expect_err("whole-row and whole-column references exceed the native pilot boundary");
+
+        assert!(matches!(
+            error,
+            SpreadsheetEngineError::UnsupportedFormula { .. }
+        ));
+    }
+}
+
+#[test]
+fn rejects_functions_outside_the_brightdesk_formula_pilot_allowlist() {
+    let error = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![cell(0, 1, "=SEQUENCE(1000000)")],
+    )]))
+    .expect_err("dynamic array functions must remain on the Brightdesk JavaScript path");
+
+    assert!(matches!(
+        error,
+        SpreadsheetEngineError::UnsupportedFormula { .. }
+    ));
+}
+
+#[test]
+fn rejects_native_formula_references_when_the_combined_range_budget_is_exceeded() {
+    let formulas = (0..5)
+        .map(|column| cell(0, column + 1, "=SUM(A1:A250000)"))
+        .collect();
+    let error = calculate(request(vec![worksheet("Sheet1", formulas)]))
+        .expect_err("combined formula range reads must stay within the pilot reference budget");
+
+    assert_eq!(
+        error,
+        SpreadsheetEngineError::FormulaReferenceBudgetExceeded {
+            actual: 1_250_000,
+            limit: MAX_FORMULA_REFERENCE_CELLS
+        }
+    );
+}
