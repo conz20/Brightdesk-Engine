@@ -41,7 +41,7 @@ concurrency:
 jobs:
   linux-x64:
     name: Rust, Hunspell and Node-API on GitHub-hosted Linux
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
