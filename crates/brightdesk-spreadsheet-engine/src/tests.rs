@@ -408,6 +408,38 @@ fn preserves_numeric_text_reference_rules_across_worksheets() {
     assert_eq!(value_at(&result, "Summary", 0, 3), &CellValue::Number { value: 1.0 });
 }
 
+#[test]
+fn coerces_grouped_percent_currency_fraction_and_parenthesized_numeric_text() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![
+            cell(0, 0, "'1,200"),
+            cell(0, 1, "=A1+1"),
+            cell(0, 2, "=SUM(\"1,200\")"),
+            cell(0, 3, "=AVERAGE(\"50%\")"),
+            cell(0, 4, "=SUM(\"$5\")"),
+            cell(0, 5, "=SUM(\"1 1/2\")"),
+            cell(0, 6, "=SUM(\"($5)\")"),
+            cell(0, 7, "=COUNT(\"1,200\")"),
+            cell(0, 8, "=SUM(A1:A1)"),
+            cell(0, 9, "=COUNT(A1:A1)"),
+            cell(0, 10, "=COUNTA(A1:A1)"),
+        ],
+    )]))
+    .expect("Excel numeric-text formats should calculate");
+
+    assert_eq!(value_at(&result, "Sheet1", 0, 1), &CellValue::Number { value: 1201.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 2), &CellValue::Number { value: 1200.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 3), &CellValue::Number { value: 0.5 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 4), &CellValue::Number { value: 5.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 5), &CellValue::Number { value: 1.5 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 6), &CellValue::Number { value: -5.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 7), &CellValue::Number { value: 1.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 8), &CellValue::Number { value: 0.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 9), &CellValue::Number { value: 0.0 });
+    assert_eq!(value_at(&result, "Sheet1", 0, 10), &CellValue::Number { value: 1.0 });
+}
+
 fn coerces_numeric_text_as_a_scalar_but_skips_it_inside_reference_aggregates() {
     let result = calculate(request(vec![worksheet(
         "Sheet1",
