@@ -28,8 +28,8 @@ test('Node.js runtime pin is consistent across prerequisite checks, workflows an
   assert.match(readme, /Node\.js 26\.14\.0 LTS/);
 });
 
-test('routine quality checks run on GitHub-hosted Linux', () => {
-  assert.ok(qualityWorkflow.includes('runs-on: ubuntu-latest'));
+test('routine quality checks run on the pinned GitHub-hosted Ubuntu 24.04 LTS image', () => {
+  assert.ok(qualityWorkflow.includes('runs-on: ubuntu-24.04'));
   assert.ok(qualityWorkflow.includes('  linux-x64:'));
   assert.ok(!qualityWorkflow.includes('  windows-x64:'));
   assert.ok(!qualityWorkflow.includes('  macos-arm64:'));
@@ -51,7 +51,7 @@ test('manual qualification defaults to Linux and offers one or both platforms', 
 test('GitHub-hosted Linux qualification is queued only for Linux or both selections', () => {
   assert.ok(crossPlatformWorkflow.includes("if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}"));
   assert.ok(crossPlatformWorkflow.includes('  linux-x64:'));
-  assert.ok(crossPlatformWorkflow.includes('runs-on: ubuntu-latest'));
+  assert.ok(crossPlatformWorkflow.includes('runs-on: ubuntu-24.04'));
 });
 
 test('GitHub-hosted Windows qualification is queued only for Windows or both selections', () => {
