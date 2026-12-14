@@ -185,8 +185,17 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
         });
     }
 
+    let input_cell_count = request.worksheets.iter().fold(0usize, |total, worksheet| {
+        total.saturating_add(worksheet.cells.len())
+    });
+    if input_cell_count > MAX_WORKBOOK_CELLS {
+        return Err(SpreadsheetEngineError::TooManyCells {
+            actual: input_cell_count,
+            limit: MAX_WORKBOOK_CELLS,
+        });
+    }
+
     let mut request_bytes = 0usize;
-    let mut input_cell_count = 0usize;
     let mut workbook = Workbook::new();
     workbook.sheets.clear();
     workbook.date_system = match request.date_system {
@@ -212,14 +221,6 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
         let mut seen_cells = BTreeSet::new();
 
         for input in &worksheet.cells {
-            input_cell_count = input_cell_count.saturating_add(1);
-            if input_cell_count > MAX_WORKBOOK_CELLS {
-                return Err(SpreadsheetEngineError::TooManyCells {
-                    actual: input_cell_count,
-                    limit: MAX_WORKBOOK_CELLS,
-                });
-            }
-
             request_bytes = request_bytes
                 .saturating_add(32)
                 .saturating_add(input.input.len());
