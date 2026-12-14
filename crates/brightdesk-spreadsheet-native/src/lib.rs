@@ -109,3 +109,19 @@ mod tests {
         assert!(info.local_processing);
     }
 }
+
+    #[test]
+    fn calculation_request_preserves_exact_excel_1900_date_system_wire_name() {
+        let request_json = r#"{
+            "api_version": 1,
+            "date_system": "excel_1900",
+            "worksheets": [{ "name": "Dates", "cells": [] }]
+        }"#;
+        let request: CalculationRequest = serde_json::from_str(request_json)
+            .expect("the Sheets excel_1900 contract value must deserialize");
+
+        assert_eq!(request.date_system, SpreadsheetDateSystem::Excel1900);
+        let serialized = serde_json::to_string(&request)
+            .expect("the date-system request must serialize");
+        assert!(serialized.contains("\"date_system\":\"excel_1900\""));
+    }
