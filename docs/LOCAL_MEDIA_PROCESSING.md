@@ -48,3 +48,12 @@ The following source files were inspected from the tagged release:
 - `crates/lib/files/filesys/src/recursively_find_file_by_name.rs` (blob `5b93eee0dfe7ef8a8c71e5f885bd62d67cb1aae4`) and `filename_concat.rs` (blob `40d7ca8966df772d7ec4ae48dba6dc838644e26e`) are narrow lookup/path-string helpers, not a safe archive extraction or path containment layer.
 
 Brightdesk Engine's existing `crates/brightdesk-engine-core/src/local_files.rs` already checks with `symlink_metadata`, rejects symlinks for file sizing/reading, returns explicit I/O errors and bounds text reads. No replacement filesystem code was copied from these upstream modules.
+
+
+## Implemented helper: aspect-fit dimension planning
+
+The `media_dimensions` module exposes `fit_dimensions(source_width, source_height, max_width, max_height)`. It calculates integer output dimensions that fit the complete source image inside the requested bounds while preserving the aspect ratio as closely as integer pixels allow. It never upscales and rejects zero source dimensions or zero target bounds.
+
+This is planning only. It does not inspect file signatures, decode source data, enforce decoded-pixel limits, resize pixels or write files. The caller must perform those operations through a bounded, format-aware local pipeline. The helper adds no image-decoding dependency.
+
+The fit calculation is adapted from a permissively licensed upstream image-resize helper; attribution and the selected MIT licence are recorded in `THIRD_PARTY_NOTICES.md`.
