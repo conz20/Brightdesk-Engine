@@ -28,8 +28,8 @@ test('Node.js runtime pin is consistent across prerequisite checks, workflows an
   assert.match(readme, /Node\.js 26\.14\.0 LTS/);
 });
 
-test('routine quality checks run on the supported GitHub-hosted slim Linux runner', () => {
-  assert.ok(qualityWorkflow.includes('runs-on: ubuntu-slim'));
+test('routine quality checks run on GitHub-hosted standard Linux', () => {
+  assert.ok(qualityWorkflow.includes('runs-on: ubuntu-latest'));
   assert.ok(qualityWorkflow.includes('  linux-x64:'));
   assert.ok(!qualityWorkflow.includes('  windows-x64:'));
   assert.ok(!qualityWorkflow.includes('  macos-arm64:'));
