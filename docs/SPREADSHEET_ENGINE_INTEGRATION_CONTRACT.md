@@ -33,6 +33,7 @@ The current implementation is calculation-only. It has no XLSX parser, file pers
 
 - `api_version: u32` — must equal `1`;
 - `date_system` — `excel_1900` by default or `excel_1904`;
+- JSON enum values are explicitly serialized as `excel_1900` and `excel_1904` (not inferred from Rust variant names); native-boundary tests cover both exact strings.
 - `worksheets[]` — named worksheets;
 - `worksheets[].cells[]` — sparse cell inputs with zero-based `row`, zero-based `column` and raw `input` text.
 
@@ -60,7 +61,7 @@ Errors caused by invalid requests are returned as Node-API errors. Formula error
 - maximum nesting depth of 32 for returned array values;
 - row and column coordinates are validated against the GridCraft worksheet limits.
 
-The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. The experimental calculation pilot additionally rejects more than **512 formula cells**, **65,536 combined UTF-16 formula-source units**, **1,000,000 total referenced worksheet cells**, or **250,000 cells in any one formula range** before it calls GridCraft recalculation. It allows only arithmetic operators and the current Brightdesk aggregate functions SUM, AVERAGE, MIN, MAX, COUNT and COUNTA; whole-row/whole-column references, dynamic arrays, names, structured references, lambdas and unsupported operators are rejected. Brightdesk Sheets applies matching limits and a conservative syntax pre-check before sending a request. This bounds the initial pilot but is not a substitute for cooperative cancellation or a full operation-count budget. The Sheets utility process retains an outer timeout and kills the worker on timeout. Any limit increase requires a separate product and performance review.
+The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. The experimental calculation pilot additionally rejects more than **512 formula cells**, **65,536 combined UTF-16 formula-source units**, **1,000,000 total referenced worksheet cells**, or **250,000 cells in any one formula range** before it calls GridCraft recalculation. It allows only arithmetic operators and the current Brightdesk aggregate functions SUM, AVERAGE, MIN, MAX, COUNT and COUNTA; whole-row/whole-column references, 3-D worksheet spans, dynamic arrays, names, structured references, lambdas and unsupported operators are rejected. Brightdesk Sheets applies matching limits and a conservative syntax pre-check before sending a request. This bounds the initial pilot but is not a substitute for cooperative cancellation or a full operation-count budget. The Sheets utility process retains an outer timeout and kills the worker on timeout. Any limit increase requires a separate product and performance review.
 
 ### Node-API surface
 
