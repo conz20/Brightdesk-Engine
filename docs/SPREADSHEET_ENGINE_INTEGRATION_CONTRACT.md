@@ -60,7 +60,7 @@ Errors caused by invalid requests are returned as Node-API errors. Formula error
 - maximum nesting depth of 32 for returned array values;
 - row and column coordinates are validated against the GridCraft worksheet limits.
 
-The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. Any limit increase requires a separate product and performance review.
+The Node-API boundary checks the actual UTF-8 JSON byte length before deserialization. The engine also enforces worksheet, cell, coordinate, duplicate-cell, worksheet-name, cell-text and result-shape limits. The experimental calculation pilot additionally rejects more than **512 formula cells** or **65,536 combined UTF-16 formula-source units** before it calls GridCraft recalculation; Brightdesk Sheets applies the same limits before sending a request. This is an initial workload gate, not a substitute for cooperative cancellation or a full operation-count budget. The Sheets utility process retains an outer timeout and kills the worker on timeout. Any limit increase requires a separate product and performance review.
 
 ### Node-API surface
 
