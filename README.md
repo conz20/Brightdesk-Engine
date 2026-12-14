@@ -18,7 +18,7 @@ The shared Rust language engine and Node-API adapter are implemented on the open
 
 **Production approval: NOT GRANTED.**
 
-The Rust engine and Node-API adapter have been compiled and tested on the private self-hosted macOS ARM64 runner. The exact PR head passed Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows, macOS Intel and Linux builds, Electron packaging, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
+The Rust engine and Node-API adapter have been compiled and tested on the private self-hosted macOS ARM64 runner. The exact PR head passed Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows, macOS Intel and Linux builds, Electron packaging, product integration, the official language-pack delivery service, dictionary pack acceptance review, and complete online/offline/hybrid verification remain outstanding.
 
 Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
@@ -64,10 +64,6 @@ The standard quality workflow runs on GitHub-hosted Ubuntu and checks the pinned
 - Keep all customer spelling checks local; no document text is sent to an external spelling service.
 - Permit customer internet access only for official Brightdesk product updates and approved Brightdesk language-pack delivery.
 - Keep installed dictionaries usable offline.
-- Do not distribute a dictionary unless its full redistribution terms and attribution are cleared.
 - Keep the repositories private and do not add paid services or build infrastructure without separate approval.
 - Do not merge integration changes, publish releases or tags automatically.
 
-## Licensing
-
-Brightdesk-owned source remains under the repository's declared MIT licence. Third-party software retains its original licence and notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
