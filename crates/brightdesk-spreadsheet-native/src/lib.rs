@@ -158,7 +158,7 @@ mod tests {
 
         let error = serialize_result_json_with_limit(&result, 32)
             .expect_err("a result larger than the explicit byte budget must be rejected");
-        assert!(error.reason.contains("32-byte JSON output limit"));
+        assert!(error.to_string().contains("32-byte JSON output limit"));
     }
 
     #[test]
