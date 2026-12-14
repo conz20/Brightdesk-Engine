@@ -10,8 +10,11 @@ use napi_derive::napi;
 #[napi(object)]
 pub struct SpreadsheetEngineInfo {
     pub name: String,
+    #[napi(js_name = "apiVersion")]
     pub api_version: u32,
+    #[napi(js_name = "networkAccess")]
     pub network_access: bool,
+    #[napi(js_name = "localProcessing")]
     pub local_processing: bool,
 }
 
