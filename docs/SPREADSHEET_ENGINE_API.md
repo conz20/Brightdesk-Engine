@@ -49,6 +49,18 @@ The wrapper directly depends on GridCraft `calc`, `core`, `formula` and `model`;
 
 The pinned GridCraft evaluator enforces a deterministic per-formula work ceiling of 268,435,456 units (`16 × MAX_CELLS`, where `MAX_CELLS = 16,000,000`), a 400-level evaluation-depth guard and a 256-level parser nesting limit. Each formula evaluation receives its own budget; there is no shared workbook-wide operation-count budget in this Engine API. The Brightdesk output-size limit is checked after GridCraft has evaluated the workbook, so it does not bound all intermediate work. Brightdesk Sheets places the native addon in an isolated Electron utility process and terminates that worker after a 120-second request timeout. This is a hard process stop rather than cooperative cancellation. A shared workbook-wide budget or stronger evidence that the existing formula/reference caps and worker timeout are sufficient remains a production gate before untrusted or very large workbooks can be enabled.
 
+## Formula input and coercion contract
+
+The pinned GridCraft parser distinguishes a cell's stored type from a formula argument's context:
+
+- Blank referenced cells are `Empty`; arithmetic coercion treats `Empty` as zero.
+- Common unquoted numeric input formats (grouped thousands, percentages, currency, mixed fractions and parenthesized negatives) are parsed as numeric cell values.
+- A leading apostrophe stores the following content as text. In scalar arithmetic, numeric text can still be coerced; in reference arrays, text is skipped by SUM/AVERAGE/MIN/MAX/COUNT and remains non-empty for COUNTA.
+- Direct numeric-text function arguments are coerced by SUM/AVERAGE/MIN/MAX and counted by COUNT when parseable. COUNTA counts an explicitly supplied empty text argument.
+- COUNT ignores errors in referenced arrays; COUNTA counts error values as non-empty; other current aggregates propagate referenced errors.
+
+Brightdesk Sheets has regression coverage for this contract. Matching Rust adapter tests are committed on the draft branch but remain unexecuted while GitHub Actions cannot allocate an Engine runner; do not treat this section as a successful native build or runtime verification.
+
 ## Not included in this phase
 
 This Engine crate does not own the XLSX/CSV adapter, file persistence or workbook UI. The matching Brightdesk Sheets draft PR #88 already connects the optional in-memory Engine request to its ExcelJS byte-buffer adapter and local open/export paths, with product-side exact-parity checks and JavaScript fallback. That integration remains experimental: the native Engine must compile and pass its Rust, Clippy and Node-API checks, and packaged Windows/macOS/Linux qualification must complete before activation.
