@@ -46,7 +46,7 @@ The request-size estimate is based on in-memory strings and record overhead, not
 
 The wrapper directly depends on GridCraft `calc`, `core`, `formula` and `model`; the calculation closure also includes `functions`, `numfmt` and `math`. The selected dependency closure was inspected from the pinned upstream lockfile and contains no Git-sourced packages. This is a source-manifest and lockfile inspection, not a completed build or full third-party licence audit.
 
-The GridCraft evaluator currently defines its own internal per-array and work bounds. The Brightdesk output limit is enforced after evaluation, so a stricter cancellable per-request work budget remains a production gate before untrusted or very large workbooks can be enabled.
+The pinned GridCraft evaluator enforces a deterministic per-formula work ceiling of 268,435,456 units (`16 × MAX_CELLS`, where `MAX_CELLS = 16,000,000`), a 400-level evaluation-depth guard and a 256-level parser nesting limit. Each formula evaluation receives its own budget; there is no shared workbook-wide operation-count budget in this Engine API. The Brightdesk output-size limit is checked after GridCraft has evaluated the workbook, so it does not bound all intermediate work. Brightdesk Sheets places the native addon in an isolated Electron utility process and terminates that worker after a 120-second request timeout. This is a hard process stop rather than cooperative cancellation. A shared workbook-wide budget or stronger evidence that the existing formula/reference caps and worker timeout are sufficient remains a production gate before untrusted or very large workbooks can be enabled.
 
 ## Not included in this phase
 
