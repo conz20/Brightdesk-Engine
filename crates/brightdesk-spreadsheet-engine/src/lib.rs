@@ -27,6 +27,10 @@ pub const MAX_WORKBOOK_CELLS: usize = 250_000;
 pub const MAX_REQUEST_BYTES: usize = 50 * 1024 * 1024;
 /// Maximum cell text length in UTF-16 code units.
 pub const MAX_CELL_TEXT_UNITS: usize = MAX_CELL_CHARS as usize;
+/// Maximum formula cells admitted by the first experimental native-calculation pilot.
+pub const MAX_FORMULA_CELLS: usize = 512;
+/// Maximum combined UTF-16 formula source accepted by the first native-calculation pilot.
+pub const MAX_FORMULA_TEXT_UNITS: usize = 65_536;
 /// Maximum number of nested values returned, including array elements.
 pub const MAX_RESULT_VALUES: usize = MAX_WORKBOOK_CELLS;
 /// Maximum nesting depth in a returned array value.
@@ -115,6 +119,8 @@ pub enum SpreadsheetEngineError {
     DuplicateCell { worksheet: String, row: u32, column: u32 },
     InvalidCellCoordinates { worksheet: String, row: u32, column: u32 },
     CellTextTooLong { worksheet: String, row: u32, column: u32, actual: usize, limit: usize },
+    TooManyFormulaCells { actual: usize, limit: usize },
+    FormulaTextBudgetExceeded { actual: usize, limit: usize },
     ResultTooLarge { actual: usize, limit: usize },
     ResultValueTooComplex { worksheet: String, row: u32, column: u32 },
     MalformedResultValue { worksheet: String, row: u32, column: u32 },
@@ -147,6 +153,12 @@ impl fmt::Display for SpreadsheetEngineError {
             }
             Self::CellTextTooLong { worksheet, row, column, actual, limit } => {
                 write!(f, "Cell ({row}, {column}) on '{worksheet}' has {actual} UTF-16 units; the limit is {limit}.")
+            }
+            Self::TooManyFormulaCells { actual, limit } => {
+                write!(f, "The workbook has {actual} formula cells; the experimental native-calculation limit is {limit}.")
+            }
+            Self::FormulaTextBudgetExceeded { actual, limit } => {
+                write!(f, "The workbook has {actual} UTF-16 formula text units; the experimental native-calculation limit is {limit}.")
             }
             Self::ResultTooLarge { actual, limit } => {
                 write!(f, "The calculated result contains {actual} cells or values; the limit is {limit}.")
@@ -196,6 +208,8 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
     }
 
     let mut request_bytes = 0usize;
+    let mut formula_count = 0usize;
+    let mut formula_text_units = 0usize;
     let mut workbook = Workbook::new();
     workbook.sheets.clear();
     workbook.date_system = match request.date_system {
@@ -252,6 +266,23 @@ pub fn calculate(request: CalculationRequest) -> Result<CalculationResult, Sprea
                     actual: text_units,
                     limit: MAX_CELL_TEXT_UNITS,
                 });
+            }
+
+            if starts_formula(&input.input) {
+                formula_count = formula_count.saturating_add(1);
+                if formula_count > MAX_FORMULA_CELLS {
+                    return Err(SpreadsheetEngineError::TooManyFormulaCells {
+                        actual: formula_count,
+                        limit: MAX_FORMULA_CELLS,
+                    });
+                }
+                formula_text_units = formula_text_units.saturating_add(text_units);
+                if formula_text_units > MAX_FORMULA_TEXT_UNITS {
+                    return Err(SpreadsheetEngineError::FormulaTextBudgetExceeded {
+                        actual: formula_text_units,
+                        limit: MAX_FORMULA_TEXT_UNITS,
+                    });
+                }
             }
 
             let cell = if starts_formula(&input.input) {
