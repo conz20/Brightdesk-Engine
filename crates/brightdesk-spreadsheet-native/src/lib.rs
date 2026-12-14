@@ -28,8 +28,7 @@ impl Write for BoundedJsonWriter {
     fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
         if buffer.len() > self.limit.saturating_sub(self.bytes.len()) {
             self.exceeded = true;
-            return Err(io::Error::new(
-                io::ErrorKind::Other,
+            return Err(io::Error::other(
                 "serialized spreadsheet result exceeds the configured byte limit",
             ));
         }
@@ -141,11 +140,21 @@ mod tests {
 
 
     #[test]
+    #[test]
     fn serialized_result_json_is_rejected_before_exceeding_its_byte_limit() {
-        let result: CalculationResult = serde_json::from_str(
-            r#"{"api_version":1,"worksheets":[{"name":"Sheet1","cells":[{"row":0,"column":0,"value":{"type":"text","value":"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\""}}]}]}"#
-        )
-        .expect("the bounded result fixture should deserialize");
+        let result = CalculationResult {
+            api_version: SPREADSHEET_ENGINE_API_VERSION,
+            worksheets: vec![brightdesk_spreadsheet_engine::WorksheetResult {
+                name: "Sheet1".to_owned(),
+                cells: vec![brightdesk_spreadsheet_engine::CellResult {
+                    row: 0,
+                    column: 0,
+                    value: brightdesk_spreadsheet_engine::CellValue::Text {
+                        value: "x".repeat(128),
+                    },
+                }],
+            }],
+        };
 
         let error = serialize_result_json_with_limit(&result, 32)
             .expect_err("a result larger than the explicit byte budget must be rejected");
