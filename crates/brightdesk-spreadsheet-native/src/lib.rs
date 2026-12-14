@@ -3,7 +3,7 @@
 //! The bridge accepts and returns versioned JSON. It performs no file or network access.
 
 use brightdesk_spreadsheet_engine::{
-    CalculationRequest, MAX_REQUEST_BYTES, SPREADSHEET_ENGINE_API_VERSION, SpreadsheetDateSystem, calculate,
+    CalculationRequest, MAX_REQUEST_BYTES, SPREADSHEET_ENGINE_API_VERSION, calculate,
 };
 use napi_derive::napi;
 
@@ -53,6 +53,7 @@ pub fn spreadsheet_engine_info() -> SpreadsheetEngineInfo {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use brightdesk_spreadsheet_engine::SpreadsheetDateSystem;
 
     #[test]
     fn node_api_bridge_calculates_and_serializes_a_workbook() {
