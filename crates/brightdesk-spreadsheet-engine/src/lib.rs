@@ -43,10 +43,11 @@ pub const MAX_RESULT_ARRAY_DEPTH: usize = 32;
 
 /// Workbook date system used when interpreting entered values and formulas.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum SpreadsheetDateSystem {
     #[default]
+    #[serde(rename = "excel_1900")]
     Excel1900,
+    #[serde(rename = "excel_1904")]
     Excel1904,
 }
 
