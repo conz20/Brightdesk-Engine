@@ -321,3 +321,21 @@ fn rejects_native_formula_references_when_the_combined_range_budget_is_exceeded(
         }
     );
 }
+
+#[test]
+fn calculates_the_brightdesk_supported_aggregate_formula_pilot() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![
+            cell(0, 0, "4"),
+            cell(1, 0, "6"),
+            cell(0, 1, "=SUM(A1:A2)+2"),
+        ],
+    )]))
+    .expect("bounded SUM formula should be admitted by the pilot");
+
+    assert_eq!(
+        value_at(&result, "Sheet1", 0, 1),
+        &CellValue::Number { value: 12.0 }
+    );
+}
