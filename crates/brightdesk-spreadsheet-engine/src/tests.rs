@@ -339,3 +339,30 @@ fn calculates_the_brightdesk_supported_aggregate_formula_pilot() {
         &CellValue::Number { value: 12.0 }
     );
 }
+
+#[test]
+fn calculates_all_six_brightdesk_supported_aggregate_functions() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![
+            cell(0, 0, "1"),
+            cell(1, 0, "2"),
+            cell(2, 0, "3"),
+            cell(3, 0, "text"),
+            cell(0, 1, "=SUM(A1:A3)"),
+            cell(1, 1, "=AVERAGE(A1:A3)"),
+            cell(2, 1, "=MIN(A1:A3)"),
+            cell(3, 1, "=MAX(A1:A3)"),
+            cell(4, 1, "=COUNT(A1:A4)"),
+            cell(5, 1, "=COUNTA(A1:A4)"),
+        ],
+    )]))
+    .expect("all six existing Brightdesk aggregate functions should be supported");
+
+    assert_eq!(value_at(&result, "Sheet1", 0, 1), &CellValue::Number { value: 6.0 });
+    assert_eq!(value_at(&result, "Sheet1", 1, 1), &CellValue::Number { value: 2.0 });
+    assert_eq!(value_at(&result, "Sheet1", 2, 1), &CellValue::Number { value: 1.0 });
+    assert_eq!(value_at(&result, "Sheet1", 3, 1), &CellValue::Number { value: 3.0 });
+    assert_eq!(value_at(&result, "Sheet1", 4, 1), &CellValue::Number { value: 3.0 });
+    assert_eq!(value_at(&result, "Sheet1", 5, 1), &CellValue::Number { value: 4.0 });
+}
