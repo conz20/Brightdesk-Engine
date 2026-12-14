@@ -35,6 +35,7 @@ The spelling addon remains separate. This spreadsheet bridge makes no network ca
 | Input / output cells | 250,000 |
 | Estimated request size | 50 MiB |
 | Native JSON input | 50 MiB |
+| Native JSON output | 50 MiB |
 | Cell text | 32,767 UTF-16 code units |
 | Coordinates | 1,048,576 rows × 16,384 columns |
 | Returned array nesting | 32 levels |
