@@ -45,3 +45,29 @@ The submodule gitlinks pin exact upstream commits; they do not silently follow u
 ## Source history
 
 The commits above were resolved from each upstream repository's `HEAD` on 12 December 2026. Re-resolve and review before updating these pins.
+
+
+## Supplied GridCraft 0.20.0 release archive
+
+**Reviewed:** 14 December 2026
+
+A supplied `gridcraft-0.20.0.zip` was checked against upstream. Its archive comment and GitHub commit record identify GridCraft release commit `fc9fd456b70041e7beced6d295085b83349c3ea3`, dated 29 November 2026. It is a separate release snapshot, not the exact source revision currently pinned in this repository.
+
+The current submodule pin remains `a13d6261ae6585032c7150415f3609950eda4cc7` (upstream `main`, 12 December 2026). GitHub reports the two histories as diverged, so the release ZIP must not silently replace or be overlaid onto the pinned submodule. The Sheets source-intake PR already preserves the pinned `a13d...` source tree, with its own original licence texts and notices. No duplicate archive or second GridCraft source tree is added here.
+
+## Proposed GridCraft integration boundary in Brightdesk Engine
+
+The intended location for future reusable spreadsheet functionality is a new Brightdesk-owned Rust engine crate in this repository, with a separate native adapter, for example:
+
+- `brightdesk-spreadsheet-engine`: the Brightdesk-owned API and workbook/calculation boundary. The initial source evaluation may include only `gridcraft-core`, `gridcraft-formula`, `gridcraft-functions`, `gridcraft-numfmt`, `gridcraft-math`, `gridcraft-model` and `gridcraft-calc`.
+- `brightdesk-spreadsheet-native`: a separately versioned Node-API interface for the spreadsheet engine. It must not be folded into the language/spelling adapter or expose upstream types directly as a permanent Brightdesk contract.
+
+The seven upstream crates are candidates, not approved dependencies. Before adding them to the Cargo workspace, prove the minimal dependency graph contains no unapproved Git dependencies, inspect transitive licences and data fixtures, build and test the selected crates under the pinned Brightdesk toolchain, and add Brightdesk-owned input-boundary and semantic-parity tests.
+
+Keep later work separate:
+
+- `gridcraft-xlsx` and its format dependencies require a distinct supply-chain, file-security and interoperability review.
+- `gridcraft-chart` can be assessed after the workbook/model boundary is stable.
+- The upstream egui UI, desktop/web applications, CLI, MCP/agent control, sandbox, updater, PDF writer and packaging workflows are not part of the first Engine integration. Brightdesk product UI, printing, file delivery and release policy remain owned by their existing repositories.
+
+No spreadsheet crate, workspace member or native export is added by this documentation update. Production approval remains **NOT GRANTED** until the full compile, semantic, offline and cross-platform gates pass.
