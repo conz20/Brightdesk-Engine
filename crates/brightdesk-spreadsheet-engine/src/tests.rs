@@ -293,7 +293,7 @@ fn rejects_functions_outside_the_brightdesk_formula_pilot_allowlist() {
         "Sheet1",
         vec![cell(0, 1, "=ROUND(1.25,1)")],
     )]))
-    .expect_err("dynamic array functions must remain on the Brightdesk JavaScript path");
+    .expect_err("functions outside the native pilot allowlist must remain on the Brightdesk JavaScript path");
 
     assert!(matches!(
         error,
