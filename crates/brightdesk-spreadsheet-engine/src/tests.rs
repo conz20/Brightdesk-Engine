@@ -440,6 +440,30 @@ fn coerces_grouped_percent_currency_fraction_and_parenthesized_numeric_text() {
     assert_eq!(value_at(&result, "Sheet1", 0, 10), &CellValue::Number { value: 1.0 });
 }
 
+#[test]
+fn rejects_malformed_grouping_currency_percent_and_zero_denominator_fraction_text() {
+    let result = calculate(request(vec![worksheet(
+        "Sheet1",
+        vec![
+            cell(0, 0, "'1,20"),
+            cell(0, 1, "=A1+1"),
+            cell(0, 2, "'$5%"),
+            cell(0, 3, "=A3+1"),
+            cell(0, 4, "'1 1/0"),
+            cell(0, 5, "=A5+1"),
+            cell(0, 6, "=SUM(\"1,20\")"),
+            cell(0, 7, "=SUM(\"$5%\")"),
+            cell(0, 8, "=SUM(\"1 1/0\")"),
+        ],
+    )]))
+    .expect("malformed numeric text should produce formula errors, not request errors");
+
+    let error = CellValue::Error { value: "#VALUE!".to_owned() };
+    for column in [1, 3, 5, 6, 7, 8] {
+        assert_eq!(value_at(&result, "Sheet1", 0, column), &error);
+    }
+}
+
 fn coerces_numeric_text_as_a_scalar_but_skips_it_inside_reference_aggregates() {
     let result = calculate(request(vec![worksheet(
         "Sheet1",
