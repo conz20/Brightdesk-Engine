@@ -80,7 +80,7 @@ The addon performs no filesystem, network, telemetry, account, cloud-sync, updat
 - Do not apply native results solely because the response JSON is syntactically valid. A native-enabled operation must be covered by explicit parity fixtures.
 - Dynamic-array results are represented by the Engine DTO for future work, but dynamic-array formulas are rejected by the first native pilot because the current Sheets grid does not render spill ranges. The Sheets client therefore keeps such workbooks on the JavaScript path.
 - The current Sheets client excludes Brightdesk formula modules/named ranges from the native request. These require a deliberate mapping before native calculation can handle them.
-- The matching Sheets draft PR #88 preserves ExcelJS `workbook.properties.date1904` as the Brightdesk workbook `dateSystem`, restores it on XLSX export, and sends `excel_1900` or `excel_1904` through this DTO. Its regression tests are pending the latest exact-head CI result; do not treat either date-system route as release-approved until import, calculation and re-export fixtures pass.
+- The matching Sheets draft PR #88 preserves ExcelJS `workbook.properties.date1904` as the Brightdesk workbook `dateSystem`, restores it on XLSX export, and sends `excel_1900` or `excel_1904` through this DTO. Its exact-head workflow passed the workbook date-system import/export, typed 1904 date-cell round trip and local `.bdesk` save/reopen tests (423 total tests, 421 passed, 0 failed, 2 skipped). The Engine-side native serde test verifies the exact `excel_1904` wire name, but remains unverified until the Rust workflow can run.
 
 ## Compatibility requirements
 
@@ -101,6 +101,8 @@ Only operations with passing coverage may use the native path. Unsupported featu
 ## Source and dependency gates
 
 The pinned GridCraft workspace includes other workspace packages and Git-sourced components used by parts of its broader application and file-format stack. A crate's direct manifest is not a complete dependency audit.
+
+The current adapter directly declares `gridcraft-calc`, `gridcraft-core`, `gridcraft-formula` and `gridcraft-model`. `gridcraft-functions`, `gridcraft-math` and `gridcraft-numfmt` are brought in transitively by the selected calculation crates. A committed lockfile-scope regression test ensures that no Git-sourced Cargo package, GridCraft UI/windowing framework or updater enters the Engine dependency closure.
 
 For each selected crate:
 
@@ -125,6 +127,6 @@ The GridCraft submodule is a reproducible source reference, not by itself an app
 
 ## Current verification status
 
-The code and focused tests are present on the draft integration branch. The Linux quality workflow and manual Linux qualification job are now pinned to GitHub-hosted Ubuntu 24.04, but the latest PR workflow still failed before runner assignment (`runner_id: 0`, no steps). No Rust compilation, formatting, Clippy, Engine unit-test or Node-API smoke-test result is claimed for this spreadsheet branch yet. The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-Sheets/pull/88) carries the optional host/client, matching formula pre-checks and product-side fallback.
+The code and focused tests are present on the draft integration branch. The Linux quality workflow and manual Linux qualification job are pinned to GitHub-hosted Ubuntu 24.04. The latest PR workflow still failed before runner assignment (`runner_id: 0`, no steps), even after the runner image was pinned. No Rust compilation, formatting, Clippy, Engine unit-test or Node-API smoke-test result is claimed for this spreadsheet branch yet. The matching [Brightdesk Sheets PR #88](https://github.com/conz20/Brightdesk-Sheets/pull/88) carries the optional host/client, matching formula pre-checks and product-side fallback.
 
 No production dependency, customer-facing activation or release is approved by this proposal.
