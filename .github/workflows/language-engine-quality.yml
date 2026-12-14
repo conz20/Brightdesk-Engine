@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux-x64:
+  windows-x64:
     name: Rust, Hunspell and Node-API on GitHub-hosted Windows
     runs-on: windows-latest
     timeout-minutes: 45
