@@ -156,8 +156,10 @@ fn pick_csv_delimiter(scans: &[DelimiterScan; 3]) -> Option<u8> {
 }
 
 fn pick_delimiter(scans: [DelimiterScan; 3], prefer_comma: bool) -> u8 {
-    if prefer_comma && let Some(delimiter) = pick_csv_delimiter(&scans) {
-        return delimiter;
+    if prefer_comma {
+        if let Some(delimiter) = pick_csv_delimiter(&scans) {
+            return delimiter;
+        }
     }
     let with_text = scans.each_ref().map(|scan| (scan.delimiter, scan.counts.as_slice(), scan.coherent));
     // Records of delimiters alone have no quotes, so they are coherent.
