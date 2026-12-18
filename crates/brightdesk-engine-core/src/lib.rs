@@ -88,10 +88,10 @@ pub fn validate_relative_resource_path(path: &str) -> Result<(), ResourcePathErr
     }
 
     if path.chars().any(|character| {
-        character == '\\'
-            || character == '\0'
+        character == '\\\\'
+            || character == '\\0'
             || character.is_control()
-            || matches!(character, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+            || matches!(character, '<' | '>' | ':' | '\"' | '|' | '?' | '*')
     }) {
         return Err(ResourcePathError::InvalidCharacter);
     }
@@ -122,7 +122,9 @@ pub mod media_file_type;
 pub mod local_files;
 
 /// Spreadsheet references, values and formatting shared by Brightdesk products.
+#[rustfmt::skip]
 pub mod spreadsheet;
 
 /// Local delimited-text decoding, parsing and quoting primitives.
+#[rustfmt::skip]
 pub mod csv;

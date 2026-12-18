@@ -21,7 +21,7 @@ It provides:
 - Excel built-in number formats and its indexed colour palette.
 - BOM-aware local text decoding, delimiter detection, bounded CSV/TSV record parsing, and CSV field quoting.
 
-The code has no external runtime dependencies; CSV's upstream memchr calls were replaced with standard-library byte scans. Existing unit tests remain inside the imported modules and run with the brightdesk-engine-core test suite.
+The code has no external runtime dependencies; CSV's upstream memchr calls were replaced with standard-library byte scans. Existing unit tests remain inside the imported modules and run with the brightdesk-engine-core test suite. The imported modules retain their upstream rustfmt layout; rustfmt skips those two module declarations while the rest of Brightdesk Engine keeps its existing project formatting.
 
 ## Deliberately not imported
 
