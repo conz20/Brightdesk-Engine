@@ -110,9 +110,7 @@ impl FileExtension {
             "video/webm" => Some(Self::Webm),
             "image/webp" => Some(Self::Webp),
             "application/vnd.ms-excel" => Some(Self::Xls),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => {
-                Some(Self::Xlsx)
-            }
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => Some(Self::Xlsx),
             "application/xml" | "text/xml" => Some(Self::Xml),
             "application/zip" | "application/x-zip-compressed" => Some(Self::Zip),
             _ => None,
@@ -152,7 +150,9 @@ impl FileExtension {
             Self::Ply => "model/ply",
             Self::Png => "image/png",
             Self::Ppt => "application/vnd.ms-powerpoint",
-            Self::Pptx => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            Self::Pptx => {
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            }
             Self::Rtf => "application/rtf",
             Self::Svg => "image/svg+xml",
             Self::Tiff => "image/tiff",

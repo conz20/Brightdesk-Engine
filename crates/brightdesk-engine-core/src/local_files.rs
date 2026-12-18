@@ -80,7 +80,8 @@ pub fn read_text_limited<P: AsRef<Path>>(path: P, max_bytes: u64) -> io::Result<
     let file = fs::File::open(path)?;
     let capacity = metadata.len().min(max_bytes).min(64 * 1024) as usize;
     let mut bytes = Vec::with_capacity(capacity);
-    file.take(max_bytes.saturating_add(1)).read_to_end(&mut bytes)?;
+    file.take(max_bytes.saturating_add(1))
+        .read_to_end(&mut bytes)?;
     if bytes.len() as u64 > max_bytes {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -88,9 +89,8 @@ pub fn read_text_limited<P: AsRef<Path>>(path: P, max_bytes: u64) -> io::Result<
         ));
     }
 
-    String::from_utf8(bytes).map_err(|_| {
-        io::Error::new(io::ErrorKind::InvalidData, "file is not valid UTF-8 text")
-    })
+    String::from_utf8(bytes)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "file is not valid UTF-8 text"))
 }
 
 /// Formats a path for local display or diagnostics without adding quotes.
@@ -157,7 +157,10 @@ mod tests {
         fs::write(&file, b"brightdesk").expect("sample file should be written");
 
         assert_eq!(file_size_bytes(&file).expect("regular file size"), 10);
-        assert_eq!(file_size_bytes(temp.path()).unwrap_err().kind(), io::ErrorKind::InvalidInput);
+        assert_eq!(
+            file_size_bytes(temp.path()).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
     }
 
     #[test]
@@ -165,8 +168,14 @@ mod tests {
         let temp = TempDir::new();
         let text_file = temp.path().join("notes.txt");
         fs::write(&text_file, "Brightdesk notes").expect("text file should be written");
-        assert_eq!(read_text_limited(&text_file, 32).expect("text should be read"), "Brightdesk notes");
-        assert_eq!(read_text_limited(&text_file, 4).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            read_text_limited(&text_file, 32).expect("text should be read"),
+            "Brightdesk notes"
+        );
+        assert_eq!(
+            read_text_limited(&text_file, 4).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
         assert_eq!(
             read_text_limited(&text_file, MAX_LOCAL_TEXT_READ_BYTES + 1)
                 .unwrap_err()
@@ -176,7 +185,10 @@ mod tests {
 
         let binary_file = temp.path().join("binary.dat");
         fs::write(&binary_file, [0xff, 0xfe]).expect("binary file should be written");
-        assert_eq!(read_text_limited(&binary_file, 8).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            read_text_limited(&binary_file, 8).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
     }
 
     #[test]
