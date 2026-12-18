@@ -209,7 +209,13 @@ mod tests {
         symlink(&file, &link).expect("symlink should be created");
 
         assert!(!is_regular_file(&link).expect("symlink metadata should be readable"));
-        assert_eq!(file_size_bytes(&link).unwrap_err().kind(), io::ErrorKind::InvalidInput);
-        assert_eq!(read_text_limited(&link, 10).unwrap_err().kind(), io::ErrorKind::InvalidInput);
+        assert_eq!(
+            file_size_bytes(&link).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            read_text_limited(&link, 10).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
     }
 }
