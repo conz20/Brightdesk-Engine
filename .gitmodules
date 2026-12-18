@@ -1,3 +1,12 @@
 [submodule "vendor/hunspell"]
 	path = vendor/hunspell
 	url = https://github.com/hunspell/hunspell.git
+[submodule "vendor/upstream/wordcraft"]
+	path = vendor/upstream/wordcraft
+	url = https://github.com/storytold/wordcraft.git
+[submodule "vendor/upstream/gridcraft"]
+	path = vendor/upstream/gridcraft
+	url = https://github.com/storytold/gridcraft.git
+[submodule "vendor/upstream/deckcraft"]
+	path = vendor/upstream/deckcraft
+	url = https://github.com/storytold/deckcraft.git

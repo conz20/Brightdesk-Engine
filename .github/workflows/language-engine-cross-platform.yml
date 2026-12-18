@@ -24,7 +24,7 @@ jobs:
   linux-x64:
     if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}
     name: Native engine qualification on GitHub-hosted Linux x64
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
@@ -73,6 +73,12 @@ jobs:
 
       - name: Smoke-test native Node-API addon and real English (Australia) dictionary
         run: node scripts/run-native-addon-tests.js
+
+      - name: Build the spreadsheet Node-API addon
+        run: cargo build --package brightdesk-spreadsheet-native --release --locked
+
+      - name: Smoke-test the local spreadsheet Node-API addon
+        run: node scripts/run-spreadsheet-native-addon-tests.js
 
   windows-x64:
     if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' }}
@@ -126,3 +132,9 @@ jobs:
 
       - name: Smoke-test native Node-API addon and real English (Australia) dictionary
         run: node scripts/run-native-addon-tests.js
+
+      - name: Build the spreadsheet Node-API addon
+        run: cargo build --package brightdesk-spreadsheet-native --release --locked
+
+      - name: Smoke-test the local spreadsheet Node-API addon
+        run: node scripts/run-spreadsheet-native-addon-tests.js

@@ -39,9 +39,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux-x64:
-    name: Rust, Hunspell and Node-API on GitHub-hosted Linux
-    runs-on: ubuntu-latest
+  windows-x64:
+    name: Rust, Hunspell and Node-API on GitHub-hosted Windows
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Check out engine and pinned Hunspell source
@@ -89,4 +89,10 @@ jobs:
 
       - name: Smoke-test native Node-API addon and real English (Australia) dictionary
         run: node scripts/run-native-addon-tests.js
+
+      - name: Build the spreadsheet Node-API addon
+        run: cargo build --package brightdesk-spreadsheet-native --release --locked
+
+      - name: Smoke-test the local spreadsheet Node-API addon
+        run: node scripts/run-spreadsheet-native-addon-tests.js
 
