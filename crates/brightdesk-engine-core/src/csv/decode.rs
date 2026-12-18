@@ -150,6 +150,7 @@ pub fn decode_text(bytes: &[u8]) -> String {
     }
 }
 
+#[allow(clippy::unwrap_used)]
 #[cfg(test)]
 mod tests {
     use super::*;

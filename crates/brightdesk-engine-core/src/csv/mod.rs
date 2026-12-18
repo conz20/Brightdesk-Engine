@@ -1,5 +1,5 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
-//! Delimited text (CSV, TSV and their relatives) and SYLK.
+//! Delimited text (CSV, TSV and their relatives).
 //!
 //! - [`decode_text`] turns a file's bytes into a string: byte order marks, UTF-8, else
 //!   Windows-1256 when the bytes read as Arabic and Windows-1252 otherwise.
@@ -10,7 +10,6 @@
 //!   handing each record to a callback, with a cap on the fields kept per record. [`records`]
 //!   collects them.
 //! - [`push_field`] and [`field_len`] write one field, quoted when it has to be.
-//! - [`sylk`] reads SYLK (`.slk`) files.
 //!
 //! Fields are text. Reading a field as a number or a date, and deciding how a value is written,
 //! belong to the caller.
