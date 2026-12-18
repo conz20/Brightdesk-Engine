@@ -43,6 +43,8 @@ Exactly ten customer products consume shared Brightdesk capabilities:
 
 ## Development
 
+Rust formatting follows the shared source import width (`max_width = 150`, `use_small_heuristics = "Max"`) in `rustfmt.toml`.
+
 Requirements: the pinned Rust 1.100.1 toolchain, Cargo, Node.js 26.14.0 LTS, a C++14-capable compiler and platform build tools.
 
 ```sh
