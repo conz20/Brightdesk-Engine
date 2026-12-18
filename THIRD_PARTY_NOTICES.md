@@ -79,3 +79,16 @@ The bounded reader's metadata check does not remove every possible filesystem ra
 - Scope copied: A1 cell references and ranges, sheet-name quoting, cell values and error values, visibility, formatting enums, Excel built-in number formats and indexed palette.
 - Upstream licence: MIT OR Apache-2.0. Both complete licence texts are retained in licenses/craft-libs/LICENSE-MIT and licenses/craft-libs/LICENSE-APACHE.
 - This subset has no runtime or network dependencies. It does not include a workbook reader/writer, formula evaluator, PDF functionality, cloud/account features, telemetry or AI integrations.
+
+
+## Craft CSV primitives from craft-libs
+
+- Project: Craft App Libraries (storytold/craft-libs).
+- Upstream: https://github.com/storytold/craft-libs
+- Pinned source commit: 709531f89e16255c32fa5db2ebcf222e29f9d75b (18 December 2026).
+- Upstream source paths: crates/csv/src/lib.rs and decode.rs.
+- Brightdesk paths: crates/brightdesk-engine-core/src/csv/.
+- Scope copied: BOM-aware UTF-8/UTF-16 and Windows-1252/1256 text decoding, delimiter sniffing, bounded field-count record parsing, record collection, and CSV field quoting.
+- Upstream licence: MIT OR Apache-2.0. Both complete licence texts are retained in licenses/craft-libs/LICENSE-MIT and licenses/craft-libs/LICENSE-APACHE.
+- The parser was adapted to use standard-library byte scans rather than add the upstream memchr dependency. No runtime or network dependency was added.
+- The upstream SYLK reader was not copied because it introduces a separate error dependency and format-specific surface; this integration adds CSV/TSV primitives only.

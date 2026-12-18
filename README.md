@@ -7,7 +7,7 @@ Shared native and language-processing foundations for the private Brightdesk eco
 
 ## Current implementation
 
-- `brightdesk-engine-core`: Rust resource-path safety primitives, MIME-to-extension mapping, and shared spreadsheet references, ranges, cell values, errors, visibility and formatting metadata. The MIME mapper does not inspect file bytes. The spreadsheet module is a format-neutral primitive; it does not read or write workbook files or calculate formulas.
+- `brightdesk-engine-core`: Rust resource-path safety primitives, MIME-to-extension mapping, shared spreadsheet references/ranges/values/styles, and local delimited-text decoding, delimiter detection, bounded record parsing and field quoting. These shared primitives do not themselves read/write workbook files or calculate formulas.
 - `brightdesk-language-engine`: local Hunspell 1.7.6 spelling checks and suggestions, plus ICU4X 2.4.0 locale-aware Unicode word segmentation.
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
 - `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.

@@ -123,3 +123,6 @@ pub mod local_files;
 
 /// Spreadsheet references, values and formatting shared by Brightdesk products.
 pub mod spreadsheet;
+
+/// Local delimited-text decoding, parsing and quoting primitives.
+pub mod csv;
