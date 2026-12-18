@@ -8,7 +8,7 @@
 - Engine-import source revision: 709531f89e16255c32fa5db2ebcf222e29f9d75b
 - Licence: MIT OR Apache-2.0; both licence texts are retained in licenses/craft-libs/.
 
-The 161 crates were screened for reusable office-app functionality, overlap with Brightdesk's existing product engines, dependency and toolchain compatibility, licensing, and fit with Brightdesk's offline desktop scope. The result is selective adoption, not a copy of the upstream monorepo.
+The 161-crate inventory was reviewed and grouped by product area. Detailed source, dependency, licensing and product-fit checks were then made on relevant candidate crates and the existing Brightdesk integrations described below. The result is selective adoption, not a copy of the upstream monorepo.
 
 ## Shared Engine subset
 
