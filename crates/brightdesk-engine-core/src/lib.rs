@@ -120,3 +120,6 @@ pub fn validate_relative_resource_path(path: &str) -> Result<(), ResourcePathErr
 pub mod media_file_type;
 
 pub mod local_files;
+
+/// Spreadsheet references, values and formatting shared by Brightdesk products.
+pub mod spreadsheet;

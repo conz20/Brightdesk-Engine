@@ -67,3 +67,15 @@ This notice records the current upstream dependencies and their intended use. It
 The Brightdesk module provides regular-file and directory checks, regular-file byte size, bounded UTF-8 text reads and plain path formatting. It has been tightened to reject symlink file types and cap text reads at 64 MiB. It deliberately does not copy the upstream cross-device rename or best-effort deletion helpers, because their overwrite, copy/delete and swallowed-error semantics require separate product-specific safety decisions.
 
 The bounded reader's metadata check does not remove every possible filesystem race. Product callers must resolve files through their trusted local file service and must not treat this helper as a sandbox or archive-extraction boundary. No provider, account, cookie, network or branded user-interface code is included.
+
+
+## Craft Sheet primitives from craft-libs
+
+- Project: Craft App Libraries (storytold/craft-libs).
+- Upstream: https://github.com/storytold/craft-libs
+- Pinned source commit: 709531f89e16255c32fa5db2ebcf222e29f9d75b (18 December 2026).
+- Upstream source paths: crates/sheet/src/lib.rs, a1.rs, style.rs, tables.rs, and value.rs.
+- Brightdesk paths: crates/brightdesk-engine-core/src/spreadsheet/.
+- Scope copied: A1 cell references and ranges, sheet-name quoting, cell values and error values, visibility, formatting enums, Excel built-in number formats and indexed palette.
+- Upstream licence: MIT OR Apache-2.0. Both complete licence texts are retained in licenses/craft-libs/LICENSE-MIT and licenses/craft-libs/LICENSE-APACHE.
+- This subset has no runtime or network dependencies. It does not include a workbook reader/writer, formula evaluator, PDF functionality, cloud/account features, telemetry or AI integrations.
