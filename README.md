@@ -12,13 +12,13 @@ Shared native and language-processing foundations for the private Brightdesk eco
 - `brightdesk-language-native`: a shared N-API 8 adapter for Electron/Node.js.
 - `vendor/hunspell`: pinned upstream Hunspell source submodule at commit `15faca15532b34db3106d50f162e5edc2503d6d6`.
 
-The shared Rust language engine and Node-API adapter are implemented on the open pull request branch. The branch now includes both synthetic regression tests and a real English (Australia) dictionary compatibility test. The dictionary is test input only, not an approved customer language pack.
+The shared Rust language engine and Node-API adapter are present on `main`. The GitHub-hosted Linux quality workflow has passed formatting, workspace tests, Clippy, the native Node-API build and a real English (Australia) dictionary compatibility test. That dictionary is test input only, not an approved customer language pack.
 
 ## Production status
 
 **Production approval: NOT GRANTED.**
 
-The Rust engine and Node-API adapter have been compiled and tested on the private self-hosted macOS ARM64 runner. The exact PR head passed Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows, macOS Intel and Linux builds, Electron packaging, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
+The Rust engine and Node-API adapter pass the GitHub-hosted Linux x64 quality workflow, including Rust tests, formatting, Clippy, native Node-API build, synthetic-addon tests and the real English (Australia) compatibility test. A committed Cargo.lock is checked by the workflow. Windows x64 and macOS Intel/universal qualification, Electron packaging, product integration, the official language-pack delivery service, dictionary licensing clearance, and complete online/offline/hybrid verification remain outstanding.
 
 Do not describe dictionary support as available in any customer product until the corresponding pack and product integration has passed the release gates in [Shared Spelling Engine](docs/SHARED_SPELLING_ENGINE.md).
 
