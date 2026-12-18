@@ -88,10 +88,10 @@ pub fn validate_relative_resource_path(path: &str) -> Result<(), ResourcePathErr
     }
 
     if path.chars().any(|character| {
-        character == '\\\\'
-            || character == '\\0'
+        character == '\\'
+            || character == '\0'
             || character.is_control()
-            || matches!(character, '<' | '>' | ':' | '\"' | '|' | '?' | '*')
+            || matches!(character, '<' | '>' | ':' | '"' | '|' | '?' | '*')
     }) {
         return Err(ResourcePathError::InvalidCharacter);
     }
