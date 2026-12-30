@@ -185,6 +185,12 @@ mod tests {
     }
 
     #[test]
+    fn utf16_odd_trailing_byte_is_preserved_as_a_replacement_character() {
+        assert_eq!(decode_text(&[0xFF, 0xFE, b'A', 0x00, 0xFF]), "A\\u{FFFD}");
+        assert_eq!(decode_text(&[0xFE, 0xFF, 0x00, b'A', 0xFF]), "A\\u{FFFD}");
+    }
+
+    #[test]
     fn strict_utf8_strips_bom_and_rejects_legacy_or_malformed_bytes() {
         assert_eq!(decode_utf8(b"\xEF\xBB\xBFName,City\nAda,Town\n").unwrap(), "Name,City\nAda,Town\n");
         assert_eq!(decode_utf8("café".as_bytes()).unwrap(), "café");
