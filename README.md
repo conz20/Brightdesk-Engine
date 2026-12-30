@@ -43,7 +43,7 @@ Exactly ten customer products consume shared Brightdesk capabilities:
 
 ## Development
 
-Requirements: the pinned Rust 1.100.1 toolchain, Cargo, Node.js 26.14.0 LTS, a C++14-capable compiler and platform build tools.
+Requirements: the pinned Rust 1.100.1 toolchain, Cargo, Node.js 26.15.1 LTS, a C++14-capable compiler and platform build tools.
 
 ```sh
 git submodule update --init --recursive
