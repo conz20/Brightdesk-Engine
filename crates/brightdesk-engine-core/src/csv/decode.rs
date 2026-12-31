@@ -123,8 +123,16 @@ pub fn decode_text(bytes: &[u8]) -> String {
         return String::from_utf8_lossy(rest).into_owned();
     }
     let utf16 = |b: &[u8], le: bool| -> String {
-        let units = b.as_chunks::<2>().0.iter().map(|c| if le { u16::from_le_bytes(*c) } else { u16::from_be_bytes(*c) });
-        char::decode_utf16(units).map(|r| r.unwrap_or('\u{FFFD}')).collect()
+        let (chunks, trailing) = b.as_chunks::<2>();
+        let units = chunks
+            .iter()
+            .map(|c| if le { u16::from_le_bytes(*c) } else { u16::from_be_bytes(*c) });
+        let mut decoded: String =
+            char::decode_utf16(units).map(|r| r.unwrap_or('\u{FFFD}')).collect();
+        if !trailing.is_empty() {
+            decoded.push('\u{FFFD}');
+        }
+        decoded
     };
     if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
         return utf16(rest, true);
@@ -174,6 +182,12 @@ mod tests {
         // Bytes that are no text at all still decode.
         assert_eq!(decode_text(&[0xFF; 1000]).chars().count(), 1000);
         assert_eq!(decode_text(&[0xFF, 0xFE, 0x00, 0xD8]), "\u{FFFD}", "a lone surrogate");
+    }
+
+    #[test]
+    fn utf16_odd_trailing_byte_is_preserved_as_a_replacement_character() {
+        assert_eq!(decode_text(&[0xFF, 0xFE, b'A', 0x00, 0xFF]), "A\u{FFFD}");
+        assert_eq!(decode_text(&[0xFE, 0xFF, 0x00, b'A', 0xFF]), "A\u{FFFD}");
     }
 
     #[test]
