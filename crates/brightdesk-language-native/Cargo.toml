@@ -18,5 +18,9 @@ napi-derive = "=3.7.0"
 [build-dependencies]
 napi-build = "=2.6.0"
 
+# cargo-machete scans Rust source usage; napi-build is called only by this crate\x27s build.rs.
+[package.metadata.cargo-machete]
+ignored = ["napi-build"]
+
 [lints]
 workspace = true
