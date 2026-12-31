@@ -58,6 +58,10 @@ test('keeps the unused Rust dependency audit pinned, read-only and non-mutating'
   assert.match(workflow, /785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5/);
   assert.match(workflow, /toolchain: 1\\.100\\.1/);
   assert.match(workflow, /--with-metadata \\./);
+  assert.match(workflow, /OSV-Scanner 2\\.8\\.1/);
+  assert.match(workflow, /releases\\/download\\/v2\\.8\\.1\\/osv-scanner_linux_amd64/);
+  assert.match(workflow, /57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f/);
+  assert.match(workflow, /scan source --lockfile=Cargo\\.lock/);
   assert.match(workflow, /permissions:\\s*\\n\\s+contents:\\s*read/);
   assert.doesNotMatch(workflow, /contents:\\s*write|\\s--fix(?:\\s|$)/);
 });
