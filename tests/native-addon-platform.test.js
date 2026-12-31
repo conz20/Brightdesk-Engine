@@ -53,17 +53,18 @@ test('keeps the unused Rust dependency audit pinned, read-only and non-mutating'
     require('node:path').join(__dirname, '..', '.github', 'workflows', 'dependency-usage.yml'),
     'utf8'
   );
-  assert.match(workflow, /cargo-machete 0\\.10\\.1/);
-  assert.match(workflow, /releases\\/download\\/v0\\.10\\.1\\/cargo-machete-v0\\.10\\.1-x86_64-unknown-linux-musl\\.tar\\.gz/);
-  assert.match(workflow, /785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5/);
-  assert.match(workflow, /toolchain: 1\\.100\\.1/);
-  assert.match(workflow, /--with-metadata \\./);
-  assert.match(workflow, /OSV-Scanner 2\\.8\\.1/);
-  assert.match(workflow, /releases\\/download\\/v2\\.8\\.1\\/osv-scanner_linux_amd64/);
-  assert.match(workflow, /57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f/);
-  assert.match(workflow, /scan source --lockfile=Cargo\\.lock/);
-  assert.match(workflow, /permissions:\\s*\\n\\s+contents:\\s*read/);
-  assert.doesNotMatch(workflow, /contents:\\s*write|\\s--fix(?:\\s|$)/);
+  assert.ok(workflow.includes('cargo-machete 0.10.1'));
+  assert.ok(workflow.includes('https://github.com/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-machete-v0.10.1-x86_64-unknown-linux-musl.tar.gz'));
+  assert.ok(workflow.includes('785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5'));
+  assert.ok(workflow.includes('toolchain: 1.100.1'));
+  assert.ok(workflow.includes('--with-metadata .'));
+  assert.ok(workflow.includes('OSV-Scanner 2.8.1'));
+  assert.ok(workflow.includes('https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64'));
+  assert.ok(workflow.includes('57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f'));
+  assert.ok(workflow.includes('scan source --lockfile=Cargo.lock'));
+  assert.ok(workflow.includes('contents: read'));
+  assert.ok(!workflow.includes('contents: write'));
+  assert.ok(!workflow.includes('--fix'));
 });
 
 
