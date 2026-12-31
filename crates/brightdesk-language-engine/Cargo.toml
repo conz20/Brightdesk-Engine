@@ -17,5 +17,9 @@ icu_locale_core = { version = "=2.4.0", default-features = false, features = ["a
 [build-dependencies]
 cc = "=1.11.1"
 
+# cargo-machete scans Rust source usage; cc is called only by this crate\x27s build.rs.
+[package.metadata.cargo-machete]
+ignored = ["cc"]
+
 [lints]
 workspace = true
