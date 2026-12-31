@@ -675,4 +675,42 @@ mod tests {
         assert!(checker.check_word("hello").expect("check hello"));
         assert!(checker.check_word("hellos").expect("check inflected hello"));
     }
+
+    #[test]
+    fn segments_words_across_major_world_writing_systems_with_locale_hints() {
+        // These samples exercise Unicode word-boundary handling, not the
+        // availability or legal approval of a spelling dictionary for each
+        // locale. Dictionary support is qualified separately per language pack.
+        let samples = [
+            ("ar", "مرحبا بالعالم"),
+            ("he", "שלום עולם"),
+            ("hi-IN", "नमस्ते दुनिया"),
+            ("bn-BD", "হ্যালো বিশ্ব"),
+            ("ta-IN", "வணக்கம் உலகம்"),
+            ("el-GR", "Γειά σου κόσμε"),
+            ("ru-RU", "Привет мир"),
+            ("zh-Hans", "你好世界"),
+            ("ja-JP", "こんにちは世界"),
+            ("ko-KR", "안녕하세요 세계"),
+            ("th-TH", "สวัสดีชาวโลก"),
+            ("vi-VN", "Xin chào thế giới"),
+            ("am-ET", "ሰላም ዓለም"),
+        ];
+
+        for (locale, sample) in samples {
+            let tokens = segment_words_for_locale(sample, locale)
+                .unwrap_or_else(|error| panic!("segment {locale} sample: {error}"));
+            assert!(
+                !tokens.is_empty(),
+                "expected at least one word-like span for {locale}"
+            );
+
+            for token in tokens {
+                assert!(token.start < token.end, "empty token for {locale}");
+                assert!(sample.is_char_boundary(token.start));
+                assert!(sample.is_char_boundary(token.end));
+                assert_eq!(&sample[token.start..token.end], token.text);
+            }
+        }
+    }
 }
