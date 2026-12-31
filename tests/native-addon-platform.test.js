@@ -61,3 +61,29 @@ test('keeps the unused Rust dependency audit pinned, read-only and non-mutating'
   assert.match(workflow, /permissions:\\s*\\n\\s+contents:\\s*read/);
   assert.doesNotMatch(workflow, /contents:\\s*write|\\s--fix(?:\\s|$)/);
 });
+
+
+test('cargo-machete ignores only build-script dependencies proven to be used', () => {
+  const path = require('node:path');
+  const engineManifest = require('node:fs').readFileSync(
+    path.join(__dirname, '..', 'crates', 'brightdesk-language-engine', 'Cargo.toml'),
+    'utf8'
+  );
+  const nativeManifest = require('node:fs').readFileSync(
+    path.join(__dirname, '..', 'crates', 'brightdesk-language-native', 'Cargo.toml'),
+    'utf8'
+  );
+  const engineBuild = require('node:fs').readFileSync(
+    path.join(__dirname, '..', 'crates', 'brightdesk-language-engine', 'build.rs'),
+    'utf8'
+  );
+  const nativeBuild = require('node:fs').readFileSync(
+    path.join(__dirname, '..', 'crates', 'brightdesk-language-native', 'build.rs'),
+    'utf8'
+  );
+
+  assert.match(engineManifest, /ignored = \["cc"\]/);
+  assert.match(nativeManifest, /ignored = \["napi-build"\]/);
+  assert.match(engineBuild, /cc::Build::new\(\)/);
+  assert.match(nativeBuild, /napi_build::setup\(\)/);
+});
